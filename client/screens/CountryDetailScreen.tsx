@@ -1,15 +1,16 @@
 import React from "react";
-import { StyleSheet, View, ScrollView } from "react-native";
+import { StyleSheet, View, ScrollView, Pressable, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useRoute, RouteProp } from "@react-navigation/native";
+import { Feather } from "@expo/vector-icons";
 
 import { ThemedText } from "@/components/ThemedText";
 import { StatCard } from "@/components/StatCard";
 import { GDPChart } from "@/components/GDPChart";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
-import { countries } from "@/data/countries";
+import { countries, dataSources } from "@/data/countries";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type CountryDetailRouteProp = RouteProp<RootStackParamList, "CountryDetail">;
@@ -91,6 +92,36 @@ export default function CountryDetailScreen() {
         />
       </View>
 
+      <View style={styles.statsRow}>
+        <StatCard
+          label="Inflation"
+          value={`${country.inflation}%`}
+          icon="percent"
+          color={country.inflation > 10 ? colors.error : colors.warning}
+          subtitle="CPI YoY"
+        />
+        <View style={{ width: Spacing.md }} />
+        <StatCard
+          label="Unemployment"
+          value={`${country.unemployment}%`}
+          icon="briefcase"
+          color={country.unemployment > 10 ? colors.error : colors.primary}
+          subtitle="Labor Force"
+        />
+      </View>
+
+      <View style={styles.statsRow}>
+        <StatCard
+          label="Fiscal Balance"
+          value={`${country.fiscalDeficit > 0 ? "+" : ""}${country.fiscalDeficit}%`}
+          icon={country.fiscalDeficit >= 0 ? "plus-circle" : "minus-circle"}
+          color={country.fiscalDeficit >= 0 ? colors.success : colors.error}
+          subtitle="% of GDP"
+        />
+        <View style={{ width: Spacing.md }} />
+        <View style={{ flex: 1 }} />
+      </View>
+
       <GDPChart data={country.gdpHistory} title="GDP Trend (5 Years)" />
 
       <View style={[styles.infoCard, { backgroundColor: theme.surface }]}>
@@ -116,7 +147,7 @@ export default function CountryDetailScreen() {
             GDP Rank
           </ThemedText>
           <ThemedText style={styles.infoValue}>
-            #{countries.sort((a, b) => b.gdp - a.gdp).findIndex((c) => c.id === country.id) + 1} Worldwide
+            #{[...countries].sort((a, b) => b.gdp - a.gdp).findIndex((c) => c.id === country.id) + 1} Worldwide
           </ThemedText>
         </View>
         <View style={[styles.infoDivider, { backgroundColor: theme.border }]} />
@@ -125,14 +156,40 @@ export default function CountryDetailScreen() {
             Per Capita Rank
           </ThemedText>
           <ThemedText style={styles.infoValue}>
-            #{countries.sort((a, b) => b.perCapita - a.perCapita).findIndex((c) => c.id === country.id) + 1} Worldwide
+            #{[...countries].sort((a, b) => b.perCapita - a.perCapita).findIndex((c) => c.id === country.id) + 1} Worldwide
           </ThemedText>
         </View>
       </View>
 
-      <View style={styles.dataSource}>
-        <ThemedText style={[styles.dataSourceText, { color: theme.textSecondary }]}>
-          Data source: World Bank (2022-2023 estimates)
+      <View style={[styles.sourcesCard, { backgroundColor: theme.surface }]}>
+        <ThemedText style={styles.infoTitle}>Data Sources</ThemedText>
+        {dataSources.map((source, index) => (
+          <React.Fragment key={source.name}>
+            {index > 0 ? <View style={[styles.infoDivider, { backgroundColor: theme.border }]} /> : null}
+            <Pressable
+              onPress={() => Linking.openURL(source.url)}
+              style={({ pressed }) => [styles.sourceRow, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <View style={styles.sourceInfo}>
+                <View style={[styles.sourceIcon, { backgroundColor: colors.primary + "20" }]}>
+                  <Feather name="database" size={16} color={colors.primary} />
+                </View>
+                <View>
+                  <ThemedText style={styles.sourceName}>{source.name}</ThemedText>
+                  <ThemedText style={[styles.sourceType, { color: theme.textSecondary }]}>
+                    {source.type}
+                  </ThemedText>
+                </View>
+              </View>
+              <Feather name="external-link" size={16} color={theme.textSecondary} />
+            </Pressable>
+          </React.Fragment>
+        ))}
+      </View>
+
+      <View style={styles.disclaimer}>
+        <ThemedText style={[styles.disclaimerText, { color: theme.textSecondary }]}>
+          Data sourced from World Bank, IMF, and Bloomberg. Figures are estimates for 2022-2023.
         </ThemedText>
       </View>
     </ScrollView>
@@ -197,7 +254,7 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: "row",
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   infoCard: {
     padding: Spacing.xl,
@@ -225,11 +282,44 @@ const styles = StyleSheet.create({
   infoDivider: {
     height: 1,
   },
-  dataSource: {
+  sourcesCard: {
+    padding: Spacing.xl,
+    borderRadius: BorderRadius.lg,
+    marginTop: Spacing.lg,
+  },
+  sourceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: Spacing.md,
+  },
+  sourceInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  sourceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: BorderRadius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
+  },
+  sourceName: {
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  sourceType: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  disclaimer: {
     paddingVertical: Spacing.xl,
     alignItems: "center",
   },
-  dataSourceText: {
+  disclaimerText: {
     fontSize: 12,
+    textAlign: "center",
+    lineHeight: 18,
   },
 });

@@ -9,7 +9,7 @@ import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollV
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
-import { countries } from "@/data/countries";
+import { countries, dataSources } from "@/data/countries";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -23,6 +23,7 @@ export default function ProfileScreen() {
   const avgPerCapita = Math.round(
     countries.reduce((sum, c) => sum + c.perCapita, 0) / countries.length
   );
+  const avgInflation = (countries.reduce((sum, c) => sum + c.inflation, 0) / countries.length).toFixed(1);
 
   const MenuItem = ({
     icon,
@@ -103,22 +104,39 @@ export default function ProfileScreen() {
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />
           <View style={styles.statItem}>
             <ThemedText style={[styles.statNumber, { color: colors.warning }]}>
-              ${(avgPerCapita / 1000).toFixed(0)}K
+              {avgInflation}%
             </ThemedText>
             <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-              Avg Per Capita
+              Avg Inflation
             </ThemedText>
           </View>
         </View>
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-        DATA
+        DATA SOURCES
       </ThemedText>
       <View style={styles.menuGroup}>
-        <MenuItem icon="database" label="Data Source" value="World Bank" />
-        <MenuItem icon="calendar" label="Last Updated" value="2023" />
-        <MenuItem icon="layers" label="Regions" value="7" />
+        {dataSources.map((source) => (
+          <MenuItem
+            key={source.name}
+            icon="database"
+            label={source.name}
+            value={source.type}
+            onPress={() => Linking.openURL(source.url)}
+          />
+        ))}
+      </View>
+
+      <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+        INDICATORS
+      </ThemedText>
+      <View style={styles.menuGroup}>
+        <MenuItem icon="trending-up" label="GDP" value="Gross Domestic Product" />
+        <MenuItem icon="user" label="Per Capita Income" value="GDP / Population" />
+        <MenuItem icon="percent" label="Inflation" value="CPI Year-over-Year" />
+        <MenuItem icon="briefcase" label="Unemployment" value="Labor Force %" />
+        <MenuItem icon="credit-card" label="Fiscal Balance" value="% of GDP" />
       </View>
 
       <ThemedText style={[styles.sectionTitle, { color: theme.textSecondary }]}>
@@ -126,11 +144,8 @@ export default function ProfileScreen() {
       </ThemedText>
       <View style={styles.menuGroup}>
         <MenuItem icon="info" label="Version" value="1.0.0" />
-        <MenuItem
-          icon="external-link"
-          label="World Bank Data"
-          onPress={() => Linking.openURL("https://data.worldbank.org")}
-        />
+        <MenuItem icon="calendar" label="Data Period" value="2022-2023" />
+        <MenuItem icon="layers" label="Regions Covered" value="7" />
       </View>
 
       <View style={styles.footer}>
@@ -138,7 +153,7 @@ export default function ProfileScreen() {
           Built with React Native & Expo
         </ThemedText>
         <ThemedText style={[styles.footerText, { color: theme.textSecondary }]}>
-          Economic data from World Bank Open Data
+          Data from World Bank, IMF & Bloomberg
         </ThemedText>
       </View>
     </KeyboardAwareScrollViewCompat>

@@ -64,6 +64,8 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
 <body>
   <div id="globe-container"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
   <script>
     const countries = ${JSON.stringify(countryData)};
     const isDark = ${isDark};
@@ -71,14 +73,14 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
     const secondaryColor = 0x43A047;
     const selectedId = ${selectedCountryId ? `"${selectedCountryId}"` : 'null'};
     
-    let scene, camera, renderer, globe, markers = [], lines = [];
+    let scene, camera, renderer, globe, markers = [], countryMeshes = [];
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
     let autoRotate = true;
     let targetRotation = { x: 0, y: 0 };
     let currentRotation = { x: 0, y: 0 };
     
-    function init() {
+    async function init() {
       const container = document.getElementById('globe-container');
       const width = container.clientWidth;
       const height = container.clientHeight;
@@ -95,6 +97,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       
       createGlobe();
       createStars();
+      await createCountryBorders();
       createMarkers();
       createAtmosphere();
       
@@ -115,12 +118,12 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       globe = new THREE.Mesh(geometry, material);
       scene.add(globe);
       
-      const gridGeometry = new THREE.SphereGeometry(1.002, 36, 18);
+      const gridGeometry = new THREE.SphereGeometry(1.001, 24, 12);
       const gridMaterial = new THREE.MeshBasicMaterial({
         color: isDark ? 0x2D3542 : 0xD0D4DC,
         wireframe: true,
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.15,
       });
       const grid = new THREE.Mesh(gridGeometry, gridMaterial);
       globe.add(grid);
@@ -164,8 +167,52 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       scene.add(stars);
     }
     
+    async function createCountryBorders() {
+      try {
+        const response = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
+        const world = await response.json();
+        const countries110 = topojson.feature(world, world.objects.countries);
+        
+        const borderMaterial = new THREE.LineBasicMaterial({
+          color: isDark ? 0x4A90D9 : 0x1565C0,
+          transparent: true,
+          opacity: 0.6,
+          linewidth: 1,
+        });
+        
+        countries110.features.forEach(feature => {
+          if (feature.geometry.type === 'Polygon') {
+            createCountryBorder(feature.geometry.coordinates, borderMaterial);
+          } else if (feature.geometry.type === 'MultiPolygon') {
+            feature.geometry.coordinates.forEach(polygon => {
+              createCountryBorder(polygon, borderMaterial);
+            });
+          }
+        });
+      } catch (e) {
+        console.error('Failed to load country borders:', e);
+      }
+    }
+    
+    function createCountryBorder(coordinates, material) {
+      coordinates.forEach(ring => {
+        const points = [];
+        ring.forEach(coord => {
+          const [lng, lat] = coord;
+          const pos = latLngToVector3(lat, lng, 1.003);
+          points.push(pos);
+        });
+        
+        if (points.length > 1) {
+          const geometry = new THREE.BufferGeometry().setFromPoints(points);
+          const line = new THREE.Line(geometry, material);
+          globe.add(line);
+        }
+      });
+    }
+    
     function createAtmosphere() {
-      const atmosphereGeometry = new THREE.SphereGeometry(1.1, 64, 64);
+      const atmosphereGeometry = new THREE.SphereGeometry(1.15, 64, 64);
       const atmosphereMaterial = new THREE.ShaderMaterial({
         vertexShader: \`
           varying vec3 vNormal;
@@ -205,7 +252,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       const maxGdp = Math.max(...countries.map(c => c.gdp));
       
       countries.forEach((country, index) => {
-        const position = latLngToVector3(country.lat, country.lng, 1.01);
+        const position = latLngToVector3(country.lat, country.lng, 1.02);
         
         const size = 0.02 + (country.gdp / maxGdp) * 0.04;
         const geometry = new THREE.SphereGeometry(size, 16, 16);
@@ -216,7 +263,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         const material = new THREE.MeshBasicMaterial({
           color: color,
           transparent: true,
-          opacity: isSelected ? 1.0 : 0.8,
+          opacity: isSelected ? 1.0 : 0.9,
         });
         
         const marker = new THREE.Mesh(geometry, material);
@@ -226,11 +273,11 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         globe.add(marker);
         markers.push(marker);
         
-        const pulseGeometry = new THREE.RingGeometry(size * 1.2, size * 1.5, 32);
+        const pulseGeometry = new THREE.RingGeometry(size * 1.3, size * 1.6, 32);
         const pulseMaterial = new THREE.MeshBasicMaterial({
           color: color,
           transparent: true,
-          opacity: 0.3,
+          opacity: 0.4,
           side: THREE.DoubleSide,
         });
         const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial);
@@ -238,6 +285,18 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         pulse.lookAt(new THREE.Vector3(0, 0, 0));
         pulse.userData = { phase: index * 0.2 };
         globe.add(pulse);
+        
+        const beamGeometry = new THREE.CylinderGeometry(0.002, 0.002, size * 2, 8);
+        const beamMaterial = new THREE.MeshBasicMaterial({
+          color: color,
+          transparent: true,
+          opacity: 0.5,
+        });
+        const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+        beam.position.copy(position.clone().multiplyScalar(1 + size));
+        beam.lookAt(new THREE.Vector3(0, 0, 0));
+        beam.rotateX(Math.PI / 2);
+        globe.add(beam);
       });
     }
     
@@ -357,7 +416,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       requestAnimationFrame(animate);
       
       if (autoRotate) {
-        targetRotation.y += 0.001;
+        targetRotation.y += 0.0008;
       }
       
       currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
@@ -372,7 +431,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
           const phase = child.userData.phase || 0;
           const scale = 1 + Math.sin(time * 2 + phase) * 0.3;
           child.scale.set(scale, scale, scale);
-          child.material.opacity = 0.3 * (1 - (scale - 1) / 0.3);
+          child.material.opacity = 0.4 * (1 - (scale - 1) / 0.3);
         }
       });
       

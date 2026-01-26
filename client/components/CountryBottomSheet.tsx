@@ -41,7 +41,7 @@ export function CountryBottomSheet({
     return {
       transform: [
         {
-          translateY: withSpring(isVisible ? 0 : 300, springConfig),
+          translateY: withSpring(isVisible ? 0 : 400, springConfig),
         },
       ],
       opacity: withSpring(isVisible ? 1 : 0, springConfig),
@@ -49,6 +49,8 @@ export function CountryBottomSheet({
   });
 
   if (!country) return null;
+
+  const colors = isDark ? Colors.dark : Colors.light;
 
   const StatItem = ({
     label,
@@ -63,7 +65,7 @@ export function CountryBottomSheet({
   }) => (
     <View style={styles.statItem}>
       <View style={[styles.statIconContainer, { backgroundColor: color + "20" }]}>
-        <Feather name={icon} size={16} color={color} />
+        <Feather name={icon} size={14} color={color} />
       </View>
       <View style={styles.statContent}>
         <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
@@ -105,26 +107,38 @@ export function CountryBottomSheet({
         <StatItem
           label="GDP"
           value={country.gdpFormatted}
-          color={Colors.dark.primary}
+          color={colors.primary}
           icon="trending-up"
         />
         <StatItem
           label="Per Capita"
           value={country.perCapitaFormatted}
-          color={Colors.dark.secondary}
+          color={colors.secondary}
           icon="user"
         />
         <StatItem
-          label="Population"
-          value={country.populationFormatted}
-          color={Colors.dark.warning}
+          label="Inflation"
+          value={`${country.inflation}%`}
+          color={country.inflation > 10 ? colors.error : colors.warning}
+          icon="percent"
+        />
+        <StatItem
+          label="Unemployment"
+          value={`${country.unemployment}%`}
+          color={country.unemployment > 10 ? colors.error : colors.primary}
           icon="users"
+        />
+        <StatItem
+          label="Fiscal Balance"
+          value={`${country.fiscalDeficit > 0 ? "+" : ""}${country.fiscalDeficit}%`}
+          color={country.fiscalDeficit >= 0 ? colors.success : colors.error}
+          icon={country.fiscalDeficit >= 0 ? "arrow-up-right" : "arrow-down-right"}
         />
         <StatItem
           label="GDP Growth"
           value={`${country.gdpGrowth > 0 ? "+" : ""}${country.gdpGrowth}%`}
-          color={country.gdpGrowth >= 0 ? Colors.dark.success : Colors.dark.error}
-          icon={country.gdpGrowth >= 0 ? "arrow-up-right" : "arrow-down-right"}
+          color={country.gdpGrowth >= 0 ? colors.success : colors.error}
+          icon="activity"
         />
       </View>
 
@@ -199,7 +213,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
   },
   headerLeft: {
     flexDirection: "row",
@@ -239,18 +253,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     marginHorizontal: -Spacing.xs,
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
   },
   statItem: {
     width: "50%",
     paddingHorizontal: Spacing.xs,
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
     flexDirection: "row",
     alignItems: "center",
   },
   statIconContainer: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     borderRadius: BorderRadius.sm,
     alignItems: "center",
     justifyContent: "center",
@@ -260,11 +274,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   statLabel: {
-    fontSize: 12,
-    marginBottom: 2,
+    fontSize: 11,
+    marginBottom: 1,
   },
   statValue: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   detailsButton: {

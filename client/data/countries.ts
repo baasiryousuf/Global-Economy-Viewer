@@ -13,8 +13,17 @@ export interface Country {
   lat: number;
   lng: number;
   gdpGrowth: number;
+  inflation: number;
+  unemployment: number;
+  fiscalDeficit: number;
   gdpHistory: { year: number; value: number }[];
 }
+
+export const dataSources = [
+  { name: "World Bank", url: "https://data.worldbank.org", type: "GDP & Population" },
+  { name: "IMF", url: "https://www.imf.org/en/Data", type: "Fiscal & Economic" },
+  { name: "Bloomberg", url: "https://www.bloomberg.com", type: "Market Data" },
+];
 
 export const countries: Country[] = [
   {
@@ -32,6 +41,9 @@ export const countries: Country[] = [
     lat: 37.0902,
     lng: -95.7129,
     gdpGrowth: 2.1,
+    inflation: 4.1,
+    unemployment: 3.7,
+    fiscalDeficit: -6.3,
     gdpHistory: [
       { year: 2019, value: 21433230000000 },
       { year: 2020, value: 21060470000000 },
@@ -55,6 +67,9 @@ export const countries: Country[] = [
     lat: 35.8617,
     lng: 104.1954,
     gdpGrowth: 3.0,
+    inflation: 0.2,
+    unemployment: 5.2,
+    fiscalDeficit: -7.1,
     gdpHistory: [
       { year: 2019, value: 14280000000000 },
       { year: 2020, value: 14720000000000 },
@@ -78,6 +93,9 @@ export const countries: Country[] = [
     lat: 36.2048,
     lng: 138.2529,
     gdpGrowth: 1.0,
+    inflation: 3.3,
+    unemployment: 2.6,
+    fiscalDeficit: -5.8,
     gdpHistory: [
       { year: 2019, value: 5081770000000 },
       { year: 2020, value: 5040110000000 },
@@ -101,6 +119,9 @@ export const countries: Country[] = [
     lat: 51.1657,
     lng: 10.4515,
     gdpGrowth: 1.8,
+    inflation: 5.9,
+    unemployment: 3.0,
+    fiscalDeficit: -2.5,
     gdpHistory: [
       { year: 2019, value: 3888180000000 },
       { year: 2020, value: 3889670000000 },
@@ -124,6 +145,9 @@ export const countries: Country[] = [
     lat: 55.3781,
     lng: -3.4360,
     gdpGrowth: 4.1,
+    inflation: 6.7,
+    unemployment: 4.2,
+    fiscalDeficit: -5.2,
     gdpHistory: [
       { year: 2019, value: 2879380000000 },
       { year: 2020, value: 2707740000000 },
@@ -147,6 +171,9 @@ export const countries: Country[] = [
     lat: 20.5937,
     lng: 78.9629,
     gdpGrowth: 7.2,
+    inflation: 5.4,
+    unemployment: 7.1,
+    fiscalDeficit: -5.9,
     gdpHistory: [
       { year: 2019, value: 2835610000000 },
       { year: 2020, value: 2671600000000 },
@@ -170,6 +197,9 @@ export const countries: Country[] = [
     lat: 46.2276,
     lng: 2.2137,
     gdpGrowth: 2.5,
+    inflation: 4.9,
+    unemployment: 7.3,
+    fiscalDeficit: -4.7,
     gdpHistory: [
       { year: 2019, value: 2728870000000 },
       { year: 2020, value: 2630320000000 },
@@ -193,6 +223,9 @@ export const countries: Country[] = [
     lat: 41.8719,
     lng: 12.5674,
     gdpGrowth: 3.7,
+    inflation: 5.7,
+    unemployment: 7.7,
+    fiscalDeficit: -5.3,
     gdpHistory: [
       { year: 2019, value: 2003580000000 },
       { year: 2020, value: 1888710000000 },
@@ -216,6 +249,9 @@ export const countries: Country[] = [
     lat: 56.1304,
     lng: -106.3468,
     gdpGrowth: 3.4,
+    inflation: 3.8,
+    unemployment: 5.8,
+    fiscalDeficit: -1.4,
     gdpHistory: [
       { year: 2019, value: 1741580000000 },
       { year: 2020, value: 1645420000000 },
@@ -239,6 +275,9 @@ export const countries: Country[] = [
     lat: -14.2350,
     lng: -51.9253,
     gdpGrowth: 2.9,
+    inflation: 4.6,
+    unemployment: 7.8,
+    fiscalDeficit: -4.6,
     gdpHistory: [
       { year: 2019, value: 1873290000000 },
       { year: 2020, value: 1448570000000 },
@@ -262,6 +301,9 @@ export const countries: Country[] = [
     lat: -25.2744,
     lng: 133.7751,
     gdpGrowth: 3.7,
+    inflation: 5.6,
+    unemployment: 3.7,
+    fiscalDeficit: -1.9,
     gdpHistory: [
       { year: 2019, value: 1392680000000 },
       { year: 2020, value: 1327840000000 },
@@ -285,6 +327,9 @@ export const countries: Country[] = [
     lat: 35.9078,
     lng: 127.7669,
     gdpGrowth: 2.6,
+    inflation: 3.6,
+    unemployment: 2.7,
+    fiscalDeficit: -3.0,
     gdpHistory: [
       { year: 2019, value: 1651420000000 },
       { year: 2020, value: 1644310000000 },
@@ -308,6 +353,9 @@ export const countries: Country[] = [
     lat: 23.6345,
     lng: -102.5528,
     gdpGrowth: 3.9,
+    inflation: 4.7,
+    unemployment: 2.8,
+    fiscalDeficit: -3.9,
     gdpHistory: [
       { year: 2019, value: 1268870000000 },
       { year: 2020, value: 1090520000000 },
@@ -331,6 +379,9 @@ export const countries: Country[] = [
     lat: 40.4637,
     lng: -3.7492,
     gdpGrowth: 5.5,
+    inflation: 3.4,
+    unemployment: 11.8,
+    fiscalDeficit: -3.6,
     gdpHistory: [
       { year: 2019, value: 1393490000000 },
       { year: 2020, value: 1281480000000 },
@@ -354,6 +405,9 @@ export const countries: Country[] = [
     lat: -0.7893,
     lng: 113.9213,
     gdpGrowth: 5.3,
+    inflation: 3.7,
+    unemployment: 5.3,
+    fiscalDeficit: -2.3,
     gdpHistory: [
       { year: 2019, value: 1119100000000 },
       { year: 2020, value: 1058420000000 },
@@ -377,6 +431,9 @@ export const countries: Country[] = [
     lat: 52.1326,
     lng: 5.2913,
     gdpGrowth: 4.5,
+    inflation: 4.1,
+    unemployment: 3.6,
+    fiscalDeficit: -0.3,
     gdpHistory: [
       { year: 2019, value: 909070000000 },
       { year: 2020, value: 913865000000 },
@@ -400,6 +457,9 @@ export const countries: Country[] = [
     lat: 46.8182,
     lng: 8.2275,
     gdpGrowth: 2.1,
+    inflation: 2.1,
+    unemployment: 2.0,
+    fiscalDeficit: 1.1,
     gdpHistory: [
       { year: 2019, value: 721360000000 },
       { year: 2020, value: 752248000000 },
@@ -423,6 +483,9 @@ export const countries: Country[] = [
     lat: 23.8859,
     lng: 45.0792,
     gdpGrowth: 8.7,
+    inflation: 2.3,
+    unemployment: 4.8,
+    fiscalDeficit: 2.0,
     gdpHistory: [
       { year: 2019, value: 792967000000 },
       { year: 2020, value: 700118000000 },
@@ -446,6 +509,9 @@ export const countries: Country[] = [
     lat: 38.9637,
     lng: 35.2433,
     gdpGrowth: 5.6,
+    inflation: 53.9,
+    unemployment: 9.4,
+    fiscalDeficit: -5.2,
     gdpHistory: [
       { year: 2019, value: 761425000000 },
       { year: 2020, value: 719951000000 },
@@ -469,6 +535,9 @@ export const countries: Country[] = [
     lat: 51.9194,
     lng: 19.1451,
     gdpGrowth: 5.1,
+    inflation: 10.9,
+    unemployment: 2.8,
+    fiscalDeficit: -5.1,
     gdpHistory: [
       { year: 2019, value: 595858000000 },
       { year: 2020, value: 596624000000 },
@@ -492,6 +561,9 @@ export const countries: Country[] = [
     lat: 60.1282,
     lng: 18.6435,
     gdpGrowth: 2.6,
+    inflation: 5.9,
+    unemployment: 7.5,
+    fiscalDeficit: -0.6,
     gdpHistory: [
       { year: 2019, value: 530884000000 },
       { year: 2020, value: 541065000000 },
@@ -515,6 +587,9 @@ export const countries: Country[] = [
     lat: 50.5039,
     lng: 4.4699,
     gdpGrowth: 3.1,
+    inflation: 4.1,
+    unemployment: 5.5,
+    fiscalDeficit: -4.4,
     gdpHistory: [
       { year: 2019, value: 533097000000 },
       { year: 2020, value: 521861000000 },
@@ -538,6 +613,9 @@ export const countries: Country[] = [
     lat: -38.4161,
     lng: -63.6167,
     gdpGrowth: 5.2,
+    inflation: 143.0,
+    unemployment: 6.0,
+    fiscalDeficit: -4.0,
     gdpHistory: [
       { year: 2019, value: 449663000000 },
       { year: 2020, value: 385540000000 },
@@ -561,6 +639,9 @@ export const countries: Country[] = [
     lat: 9.0820,
     lng: 8.6753,
     gdpGrowth: 3.3,
+    inflation: 28.9,
+    unemployment: 4.1,
+    fiscalDeficit: -6.1,
     gdpHistory: [
       { year: 2019, value: 448120000000 },
       { year: 2020, value: 432294000000 },
@@ -584,6 +665,9 @@ export const countries: Country[] = [
     lat: -30.5595,
     lng: 22.9375,
     gdpGrowth: 2.0,
+    inflation: 5.9,
+    unemployment: 32.1,
+    fiscalDeficit: -4.7,
     gdpHistory: [
       { year: 2019, value: 386756000000 },
       { year: 2020, value: 336006000000 },
@@ -607,6 +691,9 @@ export const countries: Country[] = [
     lat: 60.4720,
     lng: 8.4689,
     gdpGrowth: 3.3,
+    inflation: 5.5,
+    unemployment: 3.5,
+    fiscalDeficit: 25.0,
     gdpHistory: [
       { year: 2019, value: 405513000000 },
       { year: 2020, value: 362522000000 },
@@ -630,6 +717,9 @@ export const countries: Country[] = [
     lat: 1.3521,
     lng: 103.8198,
     gdpGrowth: 3.6,
+    inflation: 4.8,
+    unemployment: 2.0,
+    fiscalDeficit: 0.8,
     gdpHistory: [
       { year: 2019, value: 376831000000 },
       { year: 2020, value: 345290000000 },
@@ -653,6 +743,9 @@ export const countries: Country[] = [
     lat: 23.4241,
     lng: 53.8478,
     gdpGrowth: 7.9,
+    inflation: 4.8,
+    unemployment: 2.9,
+    fiscalDeficit: 5.0,
     gdpHistory: [
       { year: 2019, value: 421142000000 },
       { year: 2020, value: 358869000000 },
@@ -676,6 +769,9 @@ export const countries: Country[] = [
     lat: 53.1424,
     lng: -7.6921,
     gdpGrowth: 12.0,
+    inflation: 5.2,
+    unemployment: 4.3,
+    fiscalDeficit: 1.7,
     gdpHistory: [
       { year: 2019, value: 398476000000 },
       { year: 2020, value: 425889000000 },
@@ -719,4 +815,9 @@ export function formatNumber(value: number): string {
   } else {
     return value.toLocaleString();
   }
+}
+
+export function formatPercentage(value: number): string {
+  const sign = value >= 0 ? "+" : "";
+  return `${sign}${value.toFixed(1)}%`;
 }
