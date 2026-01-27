@@ -77,7 +77,7 @@ export function CountryBottomSheet({
   );
 
   const SheetContent = () => (
-    <View style={[styles.sheetInner, { paddingBottom: Math.max(insets.bottom, 20) + Spacing["2xl"] }]}>
+    <View style={[styles.sheetInner, { paddingBottom: Math.max(insets.bottom, 24) + 48 }]}>
       <View style={styles.handle} />
       
       <View style={styles.header}>
