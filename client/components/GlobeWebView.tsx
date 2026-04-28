@@ -1,40 +1,75 @@
-import React, { useRef, useCallback } from "react";
+import React, { useRef, useCallback, useImperativeHandle, forwardRef } from "react";
 import { StyleSheet, View, Platform } from "react-native";
 import { WebView } from "react-native-webview";
 import { useTheme } from "@/hooks/useTheme";
 import { countries, Country } from "@/data/countries";
+
+export interface GlobeWebViewHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetZoom: () => void;
+}
 
 interface GlobeWebViewProps {
   onCountrySelect: (country: Country | null) => void;
   selectedCountryId?: string | null;
 }
 
-export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebViewProps) {
-  const { isDark, theme } = useTheme();
-  const webViewRef = useRef<WebView>(null);
+export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
+  ({ onCountrySelect, selectedCountryId }, ref) => {
+    const { isDark, theme } = useTheme();
+    const webViewRef = useRef<WebView>(null);
+    const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  const handleMessage = useCallback((event: any) => {
-    try {
-      const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === "countrySelected") {
-        const country = countries.find(c => c.code === data.countryCode);
-        onCountrySelect(country || null);
+    const sendCommand = useCallback((command: string) => {
+      const code = `(function(){ if (window.${command}) window.${command}(); })(); true;`;
+      if (Platform.OS === "web") {
+        try {
+          iframeRef.current?.contentWindow?.postMessage(
+            { type: "globeCommand", command },
+            "*"
+          );
+        } catch {}
+      } else {
+        webViewRef.current?.injectJavaScript(code);
       }
-    } catch (e) {
-      console.error("Error parsing WebView message:", e);
-    }
-  }, [onCountrySelect]);
+    }, []);
 
-  const countryData = countries.map(c => ({
-    code: c.code,
-    name: c.name,
-    lat: c.lat,
-    lng: c.lng,
-    gdp: c.gdp,
-    perCapita: c.perCapita,
-  }));
+    useImperativeHandle(
+      ref,
+      () => ({
+        zoomIn: () => sendCommand("globeZoomIn"),
+        zoomOut: () => sendCommand("globeZoomOut"),
+        resetZoom: () => sendCommand("globeResetZoom"),
+      }),
+      [sendCommand]
+    );
 
-  const globeHtml = `
+    const handleMessage = useCallback(
+      (event: any) => {
+        try {
+          const data = JSON.parse(event.nativeEvent.data);
+          if (data.type === "countrySelected") {
+            const country = countries.find((c) => c.code === data.countryCode);
+            onCountrySelect(country || null);
+          }
+        } catch (e) {
+          console.error("Error parsing WebView message:", e);
+        }
+      },
+      [onCountrySelect]
+    );
+
+    const countryData = countries.map((c) => ({
+      code: c.code,
+      name: c.name,
+      lat: c.lat,
+      lng: c.lng,
+      gdp: c.gdp,
+      perCapita: c.perCapita,
+    }));
+
+    const globeHtml = `
 <!DOCTYPE html>
 <html>
 <head>
@@ -45,7 +80,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       width: 100%; 
       height: 100%; 
       overflow: hidden; 
-      background: ${isDark ? '#0A0E14' : '#F5F7FA'}; 
+      background: ${isDark ? "#0A0E14" : "#F5F7FA"}; 
       touch-action: none;
     }
     #globe-container { 
@@ -64,7 +99,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: ${isDark ? '#4A90D9' : '#1565C0'};
+      color: ${isDark ? "#4A90D9" : "#1565C0"};
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 14px;
       text-align: center;
@@ -72,8 +107,8 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
     .spinner {
       width: 40px;
       height: 40px;
-      border: 3px solid ${isDark ? '#1A1F29' : '#E0E0E0'};
-      border-top: 3px solid ${isDark ? '#4A90D9' : '#1565C0'};
+      border: 3px solid ${isDark ? "#1A1F29" : "#E0E0E0"};
+      border-top: 3px solid ${isDark ? "#4A90D9" : "#1565C0"};
       border-radius: 50%;
       animation: spin 1s linear infinite;
       margin: 0 auto 12px;
@@ -82,6 +117,25 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+    #tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: ${isDark ? "rgba(26,31,41,0.95)" : "rgba(255,255,255,0.95)"};
+      color: ${isDark ? "#E8EAF0" : "#0F1419"};
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transform: translate(-50%, -130%);
+      opacity: 0;
+      transition: opacity 0.18s ease-out;
+      border: 1px solid ${isDark ? "rgba(74,144,217,0.4)" : "rgba(21,101,192,0.3)"};
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      z-index: 10;
+    }
+    #tooltip.visible { opacity: 1; }
   </style>
 </head>
 <body>
@@ -91,6 +145,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       Loading Earth...
     </div>
   </div>
+  <div id="tooltip"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
@@ -99,87 +154,97 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
     const isDark = ${isDark};
     const primaryColor = 0x1E88E5;
     const secondaryColor = 0x43A047;
-    const selectedId = ${selectedCountryId ? `"${selectedCountryId}"` : 'null'};
-    
+    const selectedId = ${selectedCountryId ? `"${selectedCountryId}"` : "null"};
+
     let scene, camera, renderer, globe, markers = [], clouds;
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
     let autoRotate = true;
     let targetRotation = { x: 0, y: 0 };
     let currentRotation = { x: 0, y: 0 };
-    
+
+    const MIN_ZOOM = 1.6;
+    const MAX_ZOOM = 6.0;
+    const DEFAULT_ZOOM = 3.5;
+    let targetZoom = DEFAULT_ZOOM;
+    let currentZoom = DEFAULT_ZOOM;
+
+    let pinchStartDistance = 0;
+    let pinchStartZoom = DEFAULT_ZOOM;
+    let touchMoved = false;
+    let touchStartTime = 0;
+    let touchStartPos = { x: 0, y: 0 };
+
     const textureLoader = new THREE.TextureLoader();
     let texturesLoaded = 0;
     const totalTextures = 3;
-    
+
     function hideLoading() {
       const loading = document.getElementById('loading');
       if (loading) loading.style.display = 'none';
     }
-    
+
     function onTextureLoad() {
       texturesLoaded++;
       if (texturesLoaded >= totalTextures) {
         hideLoading();
       }
     }
-    
+
     async function init() {
       const container = document.getElementById('globe-container');
       const width = container.clientWidth;
       const height = container.clientHeight;
-      
+
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-      camera.position.z = 3.5;
-      
+      camera.position.z = DEFAULT_ZOOM;
+
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setClearColor(isDark ? 0x0A0E14 : 0xF5F7FA, 1);
       container.appendChild(renderer.domElement);
-      
+
       await createEarth();
       createStars();
       await createCountryBorders();
       createMarkers();
       createAtmosphere();
-      
+
       addEventListeners();
       animate();
     }
-    
+
     async function createEarth() {
       const geometry = new THREE.SphereGeometry(1, 64, 64);
-      
-      // Load Earth textures
+
       const earthTexture = textureLoader.load(
         'https://unpkg.com/three-globe@2.31.1/example/img/earth-blue-marble.jpg',
         onTextureLoad,
         undefined,
         () => {
-          // Fallback to NASA texture if first fails
           textureLoader.load(
             'https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74393/world.200412.3x5400x2700.jpg',
             onTextureLoad
           );
         }
       );
-      
+
       const bumpTexture = textureLoader.load(
         'https://unpkg.com/three-globe@2.31.1/example/img/earth-topology.png',
         onTextureLoad,
         undefined,
         onTextureLoad
       );
-      
+
       const specTexture = textureLoader.load(
         'https://unpkg.com/three-globe@2.31.1/example/img/earth-water.png',
         onTextureLoad,
         undefined,
         onTextureLoad
       );
-      
+
       const material = new THREE.MeshPhongMaterial({
         map: earthTexture,
         bumpMap: bumpTexture,
@@ -188,11 +253,10 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         specular: new THREE.Color(0x333333),
         shininess: 15,
       });
-      
+
       globe = new THREE.Mesh(geometry, material);
       scene.add(globe);
-      
-      // Add cloud layer
+
       const cloudGeometry = new THREE.SphereGeometry(1.01, 64, 64);
       const cloudTexture = textureLoader.load(
         'https://unpkg.com/three-globe@2.31.1/example/img/earth-clouds.png',
@@ -208,23 +272,21 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       });
       clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
       globe.add(clouds);
-      
-      // Lighting
+
       const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
       scene.add(ambientLight);
-      
+
       const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
       sunLight.position.set(5, 3, 5);
       scene.add(sunLight);
-      
+
       const fillLight = new THREE.DirectionalLight(0x4477ff, 0.15);
       fillLight.position.set(-5, -3, -5);
       scene.add(fillLight);
     }
-    
+
     function createStars() {
       if (!isDark) return;
-      
       const starsGeometry = new THREE.BufferGeometry();
       const starsMaterial = new THREE.PointsMaterial({
         color: 0xffffff,
@@ -232,7 +294,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         transparent: true,
         opacity: 0.8,
       });
-      
+
       const starsVertices = [];
       for (let i = 0; i < 2000; i++) {
         const x = (Math.random() - 0.5) * 30;
@@ -243,25 +305,25 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
           starsVertices.push(x, y, z);
         }
       }
-      
+
       starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
       const stars = new THREE.Points(starsGeometry, starsMaterial);
       scene.add(stars);
     }
-    
+
     async function createCountryBorders() {
       try {
         const response = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');
         const world = await response.json();
         const countries110 = topojson.feature(world, world.objects.countries);
-        
+
         const borderMaterial = new THREE.LineBasicMaterial({
           color: isDark ? 0x4A90D9 : 0x1565C0,
           transparent: true,
           opacity: 0.4,
           linewidth: 1,
         });
-        
+
         countries110.features.forEach(feature => {
           if (feature.geometry.type === 'Polygon') {
             createCountryBorder(feature.geometry.coordinates, borderMaterial);
@@ -275,7 +337,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         console.error('Failed to load country borders:', e);
       }
     }
-    
+
     function createCountryBorder(coordinates, material) {
       coordinates.forEach(ring => {
         const points = [];
@@ -284,7 +346,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
           const pos = latLngToVector3(lat, lng, 1.003);
           points.push(pos);
         });
-        
+
         if (points.length > 1) {
           const geometry = new THREE.BufferGeometry().setFromPoints(points);
           const line = new THREE.Line(geometry, material);
@@ -292,7 +354,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         }
       });
     }
-    
+
     function createAtmosphere() {
       const atmosphereGeometry = new THREE.SphereGeometry(1.12, 64, 64);
       const atmosphereMaterial = new THREE.ShaderMaterial({
@@ -314,48 +376,46 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         side: THREE.BackSide,
         transparent: true,
       });
-      
+
       const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
       scene.add(atmosphere);
     }
-    
+
     function latLngToVector3(lat, lng, radius) {
       const phi = (90 - lat) * (Math.PI / 180);
       const theta = (lng + 180) * (Math.PI / 180);
-      
+
       return new THREE.Vector3(
         -radius * Math.sin(phi) * Math.cos(theta),
         radius * Math.cos(phi),
         radius * Math.sin(phi) * Math.sin(theta)
       );
     }
-    
+
     function createMarkers() {
       const maxGdp = Math.max(...countries.map(c => c.gdp));
-      
+
       countries.forEach((country, index) => {
         const position = latLngToVector3(country.lat, country.lng, 1.02);
-        
         const size = 0.018 + (country.gdp / maxGdp) * 0.035;
         const geometry = new THREE.SphereGeometry(size, 16, 16);
-        
+
         const isSelected = selectedId === country.code;
         const color = isSelected ? secondaryColor : primaryColor;
-        
+
         const material = new THREE.MeshBasicMaterial({
           color: color,
           transparent: true,
           opacity: isSelected ? 1.0 : 0.9,
         });
-        
+
         const marker = new THREE.Mesh(geometry, material);
         marker.position.copy(position);
-        marker.userData = { countryCode: country.code, baseSize: size };
-        
+        marker.userData = { countryCode: country.code, countryName: country.name, baseSize: size };
+
         globe.add(marker);
         markers.push(marker);
-        
-        // Pulse ring
+
         const pulseGeometry = new THREE.RingGeometry(size * 1.3, size * 1.6, 32);
         const pulseMaterial = new THREE.MeshBasicMaterial({
           color: color,
@@ -368,8 +428,7 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         pulse.lookAt(new THREE.Vector3(0, 0, 0));
         pulse.userData = { phase: index * 0.2 };
         globe.add(pulse);
-        
-        // Light beam
+
         const beamGeometry = new THREE.CylinderGeometry(0.0015, 0.0015, size * 1.5, 8);
         const beamMaterial = new THREE.MeshBasicMaterial({
           color: color,
@@ -383,10 +442,10 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
         globe.add(beam);
       });
     }
-    
+
     function addEventListeners() {
       const canvas = renderer.domElement;
-      
+
       canvas.addEventListener('touchstart', onTouchStart, { passive: false });
       canvas.addEventListener('touchmove', onTouchMove, { passive: false });
       canvas.addEventListener('touchend', onTouchEnd, { passive: false });
@@ -394,129 +453,239 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
       canvas.addEventListener('mousemove', onMouseMove);
       canvas.addEventListener('mouseup', onMouseUp);
       canvas.addEventListener('click', onClick);
-      
+      canvas.addEventListener('wheel', onWheel, { passive: false });
+
       window.addEventListener('resize', onResize);
+      window.addEventListener('message', onWindowMessage);
     }
-    
+
+    function onWindowMessage(e) {
+      if (e && e.data && e.data.type === 'globeCommand' && e.data.command) {
+        const fn = window[e.data.command];
+        if (typeof fn === 'function') fn();
+      }
+    }
+
+    function clampZoom(z) {
+      return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+    }
+
+    function setZoom(z) {
+      targetZoom = clampZoom(z);
+      autoRotate = false;
+      clearTimeout(window._autoRotateTimer);
+      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
+    }
+
+    window.globeZoomIn = function() {
+      setZoom(targetZoom * 0.75);
+    };
+
+    window.globeZoomOut = function() {
+      setZoom(targetZoom * 1.33);
+    };
+
+    window.globeResetZoom = function() {
+      setZoom(DEFAULT_ZOOM);
+    };
+
+    function distance(t1, t2) {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
     function onTouchStart(e) {
       e.preventDefault();
+      hideTooltip();
+
       if (e.touches.length === 1) {
         isDragging = true;
         autoRotate = false;
-        previousMousePosition = {
-          x: e.touches[0].clientX,
-          y: e.touches[0].clientY
-        };
+        touchMoved = false;
+        touchStartTime = Date.now();
+        touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        autoRotate = false;
+        pinchStartDistance = distance(e.touches[0], e.touches[1]);
+        pinchStartZoom = targetZoom;
       }
     }
-    
+
     function onTouchMove(e) {
       e.preventDefault();
+
+      if (e.touches.length === 2 && pinchStartDistance > 0) {
+        const newDist = distance(e.touches[0], e.touches[1]);
+        const ratio = pinchStartDistance / newDist;
+        targetZoom = clampZoom(pinchStartZoom * ratio);
+        return;
+      }
+
       if (!isDragging || e.touches.length !== 1) return;
-      
+
       const deltaX = e.touches[0].clientX - previousMousePosition.x;
       const deltaY = e.touches[0].clientY - previousMousePosition.y;
-      
-      targetRotation.y += deltaX * 0.005;
-      targetRotation.x += deltaY * 0.005;
+
+      const totalDx = e.touches[0].clientX - touchStartPos.x;
+      const totalDy = e.touches[0].clientY - touchStartPos.y;
+      if (Math.sqrt(totalDx * totalDx + totalDy * totalDy) > 5) {
+        touchMoved = true;
+      }
+
+      const sens = 0.005 * (currentZoom / DEFAULT_ZOOM);
+      targetRotation.y += deltaX * sens;
+      targetRotation.x += deltaY * sens;
       targetRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, targetRotation.x));
-      
-      previousMousePosition = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY
-      };
+
+      previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     }
-    
+
     function onTouchEnd(e) {
       isDragging = false;
-      setTimeout(() => { autoRotate = true; }, 3000);
-      
-      if (e.changedTouches.length === 1) {
+      pinchStartDistance = 0;
+      clearTimeout(window._autoRotateTimer);
+      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
+
+      if (e.changedTouches.length === 1 && !touchMoved && Date.now() - touchStartTime < 400) {
         const touch = e.changedTouches[0];
         checkMarkerClick(touch.clientX, touch.clientY);
       }
     }
-    
+
     function onMouseDown(e) {
       isDragging = true;
       autoRotate = false;
+      touchMoved = false;
+      touchStartPos = { x: e.clientX, y: e.clientY };
       previousMousePosition = { x: e.clientX, y: e.clientY };
+      hideTooltip();
     }
-    
+
     function onMouseMove(e) {
-      if (!isDragging) return;
-      
-      const deltaX = e.clientX - previousMousePosition.x;
-      const deltaY = e.clientY - previousMousePosition.y;
-      
-      targetRotation.y += deltaX * 0.005;
-      targetRotation.x += deltaY * 0.005;
-      targetRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, targetRotation.x));
-      
-      previousMousePosition = { x: e.clientX, y: e.clientY };
+      if (isDragging) {
+        const deltaX = e.clientX - previousMousePosition.x;
+        const deltaY = e.clientY - previousMousePosition.y;
+
+        const totalDx = e.clientX - touchStartPos.x;
+        const totalDy = e.clientY - touchStartPos.y;
+        if (Math.sqrt(totalDx * totalDx + totalDy * totalDy) > 5) {
+          touchMoved = true;
+        }
+
+        const sens = 0.005 * (currentZoom / DEFAULT_ZOOM);
+        targetRotation.y += deltaX * sens;
+        targetRotation.x += deltaY * sens;
+        targetRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, targetRotation.x));
+
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      } else {
+        showHoverTooltip(e.clientX, e.clientY);
+      }
     }
-    
+
     function onMouseUp() {
       isDragging = false;
-      setTimeout(() => { autoRotate = true; }, 3000);
+      clearTimeout(window._autoRotateTimer);
+      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
     }
-    
+
     function onClick(e) {
+      if (touchMoved) return;
       checkMarkerClick(e.clientX, e.clientY);
     }
-    
-    function checkMarkerClick(clientX, clientY) {
+
+    function onWheel(e) {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1.1 : 0.9;
+      setZoom(targetZoom * factor);
+    }
+
+    function getMarkerAtPoint(clientX, clientY) {
       const rect = renderer.domElement.getBoundingClientRect();
       const mouse = new THREE.Vector2(
         ((clientX - rect.left) / rect.width) * 2 - 1,
         -((clientY - rect.top) / rect.height) * 2 + 1
       );
-      
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(mouse, camera);
-      
       const intersects = raycaster.intersectObjects(markers);
-      
-      if (intersects.length > 0) {
-        const countryCode = intersects[0].object.userData.countryCode;
-        window.ReactNativeWebView?.postMessage(JSON.stringify({
-          type: 'countrySelected',
-          countryCode: countryCode
-        }));
+      return intersects.length > 0 ? intersects[0].object : null;
+    }
+
+    function showHoverTooltip(clientX, clientY) {
+      const marker = getMarkerAtPoint(clientX, clientY);
+      const tooltip = document.getElementById('tooltip');
+      if (!tooltip) return;
+      if (marker) {
+        tooltip.textContent = marker.userData.countryName;
+        tooltip.style.left = clientX + 'px';
+        tooltip.style.top = clientY + 'px';
+        tooltip.classList.add('visible');
+        document.body.style.cursor = 'pointer';
+      } else {
+        hideTooltip();
+        document.body.style.cursor = 'grab';
       }
     }
-    
+
+    function hideTooltip() {
+      const tooltip = document.getElementById('tooltip');
+      if (tooltip) tooltip.classList.remove('visible');
+    }
+
+    function checkMarkerClick(clientX, clientY) {
+      const marker = getMarkerAtPoint(clientX, clientY);
+      if (marker) {
+        const countryCode = marker.userData.countryCode;
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: 'countrySelected',
+            countryCode: countryCode
+          }));
+        } else if (window.parent) {
+          window.parent.postMessage({
+            type: 'countrySelected',
+            countryCode: countryCode
+          }, '*');
+        }
+      }
+    }
+
     function onResize() {
       const container = document.getElementById('globe-container');
       const width = container.clientWidth;
       const height = container.clientHeight;
-      
+
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
     }
-    
+
     function animate() {
       requestAnimationFrame(animate);
-      
+
       if (autoRotate) {
         targetRotation.y += 0.0006;
       }
-      
+
       currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
       currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
-      
+
+      currentZoom += (targetZoom - currentZoom) * 0.1;
+      camera.position.z = currentZoom;
+
       globe.rotation.x = currentRotation.x;
       globe.rotation.y = currentRotation.y;
-      
-      // Rotate clouds slightly faster
+
       if (clouds) {
         clouds.rotation.y += 0.0002;
       }
-      
-      // Animate pulses
+
       const time = Date.now() * 0.001;
-      globe.children.forEach((child, i) => {
+      globe.children.forEach((child) => {
         if (child.geometry && child.geometry.type === 'RingGeometry') {
           const phase = child.userData.phase || 0;
           const scale = 1 + Math.sin(time * 2 + phase) * 0.3;
@@ -524,46 +693,62 @@ export function GlobeWebView({ onCountrySelect, selectedCountryId }: GlobeWebVie
           child.material.opacity = 0.35 * (1 - (scale - 1) / 0.3);
         }
       });
-      
+
       renderer.render(scene, camera);
     }
-    
+
     init();
   </script>
 </body>
 </html>
 `;
 
-  if (Platform.OS === "web") {
+    if (Platform.OS === "web") {
+      return (
+        <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+          <iframe
+            ref={iframeRef}
+            srcDoc={globeHtml}
+            style={{ width: "100%", height: "100%", border: "none" }}
+            title="Globe"
+            onLoad={() => {
+              const w = iframeRef.current?.contentWindow;
+              if (!w) return;
+              window.addEventListener("message", (e: MessageEvent) => {
+                if (e.source === w && e.data?.type === "countrySelected") {
+                  const country = countries.find(
+                    (c) => c.code === e.data.countryCode
+                  );
+                  onCountrySelect(country || null);
+                }
+              });
+            }}
+          />
+        </View>
+      );
+    }
+
     return (
       <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-        <iframe
-          srcDoc={globeHtml}
-          style={{ width: "100%", height: "100%", border: "none" }}
-          title="Globe"
+        <WebView
+          ref={webViewRef}
+          source={{ html: globeHtml }}
+          style={styles.webview}
+          scrollEnabled={false}
+          bounces={false}
+          onMessage={handleMessage}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          originWhitelist={["*"]}
+          allowsInlineMediaPlayback={true}
+          mediaPlaybackRequiresUserAction={false}
         />
       </View>
     );
   }
+);
 
-  return (
-    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
-      <WebView
-        ref={webViewRef}
-        source={{ html: globeHtml }}
-        style={styles.webview}
-        scrollEnabled={false}
-        bounces={false}
-        onMessage={handleMessage}
-        javaScriptEnabled={true}
-        domStorageEnabled={true}
-        originWhitelist={["*"]}
-        allowsInlineMediaPlayback={true}
-        mediaPlaybackRequiresUserAction={false}
-      />
-    </View>
-  );
-}
+GlobeWebView.displayName = "GlobeWebView";
 
 const styles = StyleSheet.create({
   container: {

@@ -1,14 +1,19 @@
-import React, { useState, useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useState, useCallback, useRef } from "react";
+import { StyleSheet, View, Pressable, Platform } from "react-native";
 import { useNavigation, CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useHeaderHeight } from "@react-navigation/elements";
+import { Feather } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import * as Haptics from "expo-haptics";
 
-import { GlobeWebView } from "@/components/GlobeWebView";
+import { GlobeWebView, GlobeWebViewHandle } from "@/components/GlobeWebView";
 import { CountryBottomSheet } from "@/components/CountryBottomSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing } from "@/constants/theme";
+import { Spacing, BorderRadius } from "@/constants/theme";
 import { Country } from "@/data/countries";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
@@ -19,14 +24,21 @@ type GlobeScreenNavigationProp = CompositeNavigationProp<
 >;
 
 export default function GlobeScreen() {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const navigation = useNavigation<GlobeScreenNavigationProp>();
+  const headerHeight = useHeaderHeight();
+  const tabBarHeight = useBottomTabBarHeight();
+  const globeRef = useRef<GlobeWebViewHandle>(null);
+
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [showSheet, setShowSheet] = useState(false);
 
   const handleCountrySelect = useCallback((country: Country | null) => {
     setSelectedCountry(country);
     setShowSheet(!!country);
+    if (country && Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
   }, []);
 
   const handleClose = useCallback(() => {
@@ -34,24 +46,100 @@ export default function GlobeScreen() {
     setTimeout(() => setSelectedCountry(null), 300);
   }, []);
 
-  const handleViewDetails = useCallback((country: Country) => {
-    setShowSheet(false);
-    navigation.navigate("CountryDetail", { countryId: country.id });
-  }, [navigation]);
+  const handleViewDetails = useCallback(
+    (country: Country) => {
+      setShowSheet(false);
+      navigation.navigate("CountryDetail", { countryId: country.id });
+    },
+    [navigation]
+  );
+
+  const handleZoom = useCallback((action: "in" | "out" | "reset") => {
+    if (Platform.OS !== "web") {
+      Haptics.selectionAsync().catch(() => {});
+    }
+    if (action === "in") globeRef.current?.zoomIn();
+    else if (action === "out") globeRef.current?.zoomOut();
+    else globeRef.current?.resetZoom();
+  }, []);
+
+  const ZoomButton = ({
+    icon,
+    onPress,
+    testID,
+  }: {
+    icon: keyof typeof Feather.glyphMap;
+    onPress: () => void;
+    testID: string;
+  }) => (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.zoomButton,
+        {
+          backgroundColor: isDark
+            ? "rgba(26,31,41,0.85)"
+            : "rgba(255,255,255,0.9)",
+          borderColor: theme.border,
+          opacity: pressed ? 0.7 : 1,
+          transform: [{ scale: pressed ? 0.92 : 1 }],
+        },
+      ]}
+      testID={testID}
+    >
+      <Feather name={icon} size={20} color={theme.text} />
+    </Pressable>
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
       <GlobeWebView
+        ref={globeRef}
         onCountrySelect={handleCountrySelect}
         selectedCountryId={selectedCountry?.code}
       />
-      
-      <View style={styles.hintContainer} pointerEvents="none">
-        <View style={[styles.hint, { backgroundColor: theme.surface + "CC" }]}>
-          <ThemedText style={[styles.hintText, { color: theme.textSecondary }]}>
-            Spin the globe and tap a marker to explore
-          </ThemedText>
+
+      <View
+        style={[styles.hintContainer, { top: headerHeight + Spacing.md }]}
+        pointerEvents="none"
+      >
+        <View style={styles.hintWrap}>
+          {Platform.OS === "ios" ? (
+            <BlurView intensity={60} tint={isDark ? "dark" : "light"} style={styles.hintBlur}>
+              <ThemedText style={[styles.hintText, { color: theme.textSecondary }]}>
+                Drag to spin · Pinch to zoom · Tap a marker
+              </ThemedText>
+            </BlurView>
+          ) : (
+            <View
+              style={[
+                styles.hintBlur,
+                { backgroundColor: isDark ? "rgba(26,31,41,0.8)" : "rgba(255,255,255,0.85)" },
+              ]}
+            >
+              <ThemedText style={[styles.hintText, { color: theme.textSecondary }]}>
+                Drag to spin · Pinch to zoom · Tap a marker
+              </ThemedText>
+            </View>
+          )}
         </View>
+      </View>
+
+      <View
+        style={[
+          styles.zoomControls,
+          { bottom: tabBarHeight + Spacing.lg, right: Spacing.lg },
+        ]}
+      >
+        <ZoomButton icon="plus" onPress={() => handleZoom("in")} testID="button-zoom-in" />
+        <View style={[styles.zoomDivider, { backgroundColor: theme.border }]} />
+        <ZoomButton icon="minus" onPress={() => handleZoom("out")} testID="button-zoom-out" />
+        <View style={[styles.zoomDivider, { backgroundColor: theme.border }]} />
+        <ZoomButton
+          icon="maximize-2"
+          onPress={() => handleZoom("reset")}
+          testID="button-zoom-reset"
+        />
       </View>
 
       <CountryBottomSheet
@@ -70,17 +158,39 @@ const styles = StyleSheet.create({
   },
   hintContainer: {
     position: "absolute",
-    top: 100,
     left: 0,
     right: 0,
     alignItems: "center",
   },
-  hint: {
+  hintWrap: {
+    borderRadius: BorderRadius.full,
+    overflow: "hidden",
+  },
+  hintBlur: {
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.sm,
-    borderRadius: 20,
   },
   hintText: {
-    fontSize: 13,
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  zoomControls: {
+    position: "absolute",
+    borderRadius: BorderRadius.lg,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(128,128,128,0.18)",
+  },
+  zoomButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 0,
+  },
+  zoomDivider: {
+    height: 1,
+    width: "100%",
+    opacity: 0.3,
   },
 });
