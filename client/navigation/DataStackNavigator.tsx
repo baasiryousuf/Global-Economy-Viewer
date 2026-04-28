@@ -18,7 +18,7 @@ export default function DataStackNavigator() {
         name="DataExplorer"
         component={DataExplorerScreen}
         options={{
-          headerTitle: "Data Explorer",
+          headerTitle: "Countries",
         }}
       />
     </Stack.Navigator>

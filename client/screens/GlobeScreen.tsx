@@ -14,7 +14,7 @@ import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
 
 type GlobeScreenNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, "GlobeTab">,
+  BottomTabNavigationProp<MainTabParamList, "HomeTab">,
   NativeStackNavigationProp<RootStackParamList>
 >;
 

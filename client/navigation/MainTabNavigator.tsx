@@ -5,13 +5,13 @@ import { BlurView } from "expo-blur";
 import { Platform, StyleSheet } from "react-native";
 import GlobeStackNavigator from "@/navigation/GlobeStackNavigator";
 import DataStackNavigator from "@/navigation/DataStackNavigator";
-import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
+import TrendsStackNavigator from "@/navigation/TrendsStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
-  GlobeTab: undefined;
-  DataTab: undefined;
-  ProfileTab: undefined;
+  HomeTab: undefined;
+  CountriesTab: undefined;
+  TrendsTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -21,18 +21,26 @@ export default function MainTabNavigator() {
 
   return (
     <Tab.Navigator
-      initialRouteName="GlobeTab"
+      initialRouteName="HomeTab"
       screenOptions={{
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "600",
+          marginTop: -2,
+        },
         tabBarStyle: {
           position: "absolute",
           backgroundColor: Platform.select({
             ios: "transparent",
-            android: theme.backgroundRoot,
+            android: theme.backgroundRoot + "F2",
+            web: theme.backgroundRoot + "F2",
           }),
           borderTopWidth: 0,
           elevation: 0,
+          height: Platform.OS === "ios" ? 88 : 64,
+          paddingTop: 6,
         },
         tabBarBackground: () =>
           Platform.OS === "ios" ? (
@@ -46,32 +54,36 @@ export default function MainTabNavigator() {
       }}
     >
       <Tab.Screen
-        name="GlobeTab"
+        name="HomeTab"
         component={GlobeStackNavigator}
         options={{
-          title: "Globe",
-          tabBarIcon: ({ color, size }) => (
-            <Feather name="globe" size={size} color={color} />
+          title: "Home",
+          tabBarIcon: ({ color, focused }) => (
+            <Feather name="home" size={focused ? 24 : 22} color={color} />
           ),
         }}
       />
       <Tab.Screen
-        name="DataTab"
+        name="CountriesTab"
         component={DataStackNavigator}
         options={{
-          title: "Data",
-          tabBarIcon: ({ color, size }) => (
-            <Feather name="bar-chart-2" size={size} color={color} />
+          title: "Countries",
+          tabBarIcon: ({ color, focused }) => (
+            <Feather name="map" size={focused ? 24 : 22} color={color} />
           ),
         }}
       />
       <Tab.Screen
-        name="ProfileTab"
-        component={ProfileStackNavigator}
+        name="TrendsTab"
+        component={TrendsStackNavigator}
         options={{
-          title: "Profile",
-          tabBarIcon: ({ color, size }) => (
-            <Feather name="user" size={size} color={color} />
+          title: "Trends",
+          tabBarIcon: ({ color, focused }) => (
+            <Feather
+              name="trending-up"
+              size={focused ? 24 : 22}
+              color={color}
+            />
           ),
         }}
       />

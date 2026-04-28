@@ -1,25 +1,25 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import ProfileScreen from "@/screens/ProfileScreen";
+import TrendsScreen from "@/screens/TrendsScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
-export type ProfileStackParamList = {
-  Profile: undefined;
+export type TrendsStackParamList = {
+  Trends: undefined;
 };
 
-const Stack = createNativeStackNavigator<ProfileStackParamList>();
+const Stack = createNativeStackNavigator<TrendsStackParamList>();
 
-export default function ProfileStackNavigator() {
+export default function TrendsStackNavigator() {
   const screenOptions = useScreenOptions();
 
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen
-        name="Profile"
-        component={ProfileScreen}
+        name="Trends"
+        component={TrendsScreen}
         options={{
-          title: "Profile",
+          headerTitle: "Trends",
         }}
       />
     </Stack.Navigator>

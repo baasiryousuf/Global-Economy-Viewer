@@ -18,7 +18,7 @@ import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
 
 type DataExplorerNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, "DataTab">,
+  BottomTabNavigationProp<MainTabParamList, "CountriesTab">,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
