@@ -164,8 +164,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     let scene, camera, renderer, globe, markers = [], clouds;
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
-    let autoRotate = true;
     let isPaused = false;
+    let autoRotate = true;
     let targetRotation = { x: 0, y: 0 };
     let currentRotation = { x: 0, y: 0 };
 
@@ -498,7 +498,14 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     window.globePause = function() {
       isPaused = true;
       autoRotate = false;
+      isDragging = false;
+      pinchStartDistance = 0;
       clearTimeout(window._autoRotateTimer);
+      // Snap target to current to immediately freeze residual lerp drift
+      if (typeof currentRotation !== 'undefined') {
+        targetRotation.x = currentRotation.x;
+        targetRotation.y = currentRotation.y;
+      }
     };
 
     window.globeResume = function() {
@@ -685,12 +692,18 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     function animate() {
       requestAnimationFrame(animate);
 
-      if (autoRotate && !isPaused) {
+      if (autoRotate && !isPaused && !isDragging) {
         targetRotation.y += 0.0006;
       }
 
-      currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
-      currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
+      if (isPaused) {
+        // Hard freeze: no lerp catch-up, no movement at all
+        targetRotation.x = currentRotation.x;
+        targetRotation.y = currentRotation.y;
+      } else {
+        currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
+        currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
+      }
 
       currentZoom += (targetZoom - currentZoom) * 0.1;
       camera.position.z = currentZoom;
@@ -755,6 +768,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
           scrollEnabled={false}
           bounces={false}
           onMessage={handleMessage}
+          onLoadEnd={() => {
+            // Re-apply pause state once the WebView is ready
+            setTimeout(() => sendCommand(paused ? "globePause" : "globeResume"), 100);
+          }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
           originWhitelist={["*"]}
