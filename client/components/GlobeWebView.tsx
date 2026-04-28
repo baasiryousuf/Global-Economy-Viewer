@@ -13,10 +13,11 @@ export interface GlobeWebViewHandle {
 interface GlobeWebViewProps {
   onCountrySelect: (country: Country | null) => void;
   selectedCountryId?: string | null;
+  paused?: boolean;
 }
 
 export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
-  ({ onCountrySelect, selectedCountryId }, ref) => {
+  ({ onCountrySelect, selectedCountryId, paused = false }, ref) => {
     const { isDark, theme } = useTheme();
     const webViewRef = useRef<WebView>(null);
     const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -34,6 +35,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         webViewRef.current?.injectJavaScript(code);
       }
     }, []);
+
+    React.useEffect(() => {
+      sendCommand(paused ? "globePause" : "globeResume");
+    }, [paused, sendCommand]);
 
     useImperativeHandle(
       ref,
@@ -160,6 +165,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
     let autoRotate = true;
+    let isPaused = false;
     let targetRotation = { x: 0, y: 0 };
     let currentRotation = { x: 0, y: 0 };
 
@@ -489,6 +495,18 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       setZoom(DEFAULT_ZOOM);
     };
 
+    window.globePause = function() {
+      isPaused = true;
+      autoRotate = false;
+      clearTimeout(window._autoRotateTimer);
+    };
+
+    window.globeResume = function() {
+      isPaused = false;
+      clearTimeout(window._autoRotateTimer);
+      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 800);
+    };
+
     function distance(t1, t2) {
       const dx = t1.clientX - t2.clientX;
       const dy = t1.clientY - t2.clientY;
@@ -667,7 +685,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     function animate() {
       requestAnimationFrame(animate);
 
-      if (autoRotate) {
+      if (autoRotate && !isPaused) {
         targetRotation.y += 0.0006;
       }
 
@@ -680,7 +698,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       globe.rotation.x = currentRotation.x;
       globe.rotation.y = currentRotation.y;
 
-      if (clouds) {
+      if (clouds && !isPaused) {
         clouds.rotation.y += 0.0002;
       }
 

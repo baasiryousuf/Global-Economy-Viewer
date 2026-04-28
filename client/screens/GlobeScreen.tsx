@@ -97,6 +97,7 @@ export default function GlobeScreen() {
         ref={globeRef}
         onCountrySelect={handleCountrySelect}
         selectedCountryId={selectedCountry?.code}
+        paused={showSheet}
       />
 
       <View
