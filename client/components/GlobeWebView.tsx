@@ -187,7 +187,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     const primaryColor = 0x1E88E5;
     const secondaryColor = 0x43A047;
 
-    let scene, camera, renderer, globe, markers = [], clouds;
+    let scene, camera, renderer, globe, markers = [], labels = [], clouds;
     let isDragging = false;
     let previousMousePosition = { x: 0, y: 0 };
     let isPaused = false;
@@ -242,6 +242,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       createStars();
       await createCountryBorders();
       createMarkers();
+      createLabels();
       createAtmosphere();
 
       addEventListeners();
@@ -471,6 +472,76 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         globe.add(beam);
       });
     }
+
+    function createTextSprite(text) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const fontSize = 24;
+      const px = 16, py = 8;
+
+      ctx.font = \`600 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
+      const textW = ctx.measureText(text).width;
+      canvas.width = Math.ceil(textW + px * 2);
+      canvas.height = Math.ceil(fontSize + py * 2);
+
+      // Re-set font after canvas resize (resets context state)
+      ctx.font = \`600 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
+
+      // Pill background
+      const r = canvas.height / 2;
+      const bg = isDark ? 'rgba(10,14,20,0.78)' : 'rgba(255,255,255,0.82)';
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(canvas.width - r, 0);
+      ctx.arcTo(canvas.width, 0, canvas.width, r, r);
+      ctx.arcTo(canvas.width, canvas.height, canvas.width - r, canvas.height, r);
+      ctx.lineTo(r, canvas.height);
+      ctx.arcTo(0, canvas.height, 0, canvas.height - r, r);
+      ctx.arcTo(0, 0, r, 0, r);
+      ctx.closePath();
+      ctx.fillStyle = bg;
+      ctx.fill();
+
+      // Subtle border
+      ctx.strokeStyle = isDark ? 'rgba(74,144,217,0.45)' : 'rgba(30,136,229,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Text
+      ctx.fillStyle = isDark ? 'rgba(232,234,240,0.96)' : 'rgba(10,14,20,0.92)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, px, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(material);
+      // Base world-space size — kept constant; we'll scale each frame with zoom
+      const baseH = 0.10;
+      const baseW = baseH * (canvas.width / canvas.height);
+      sprite.scale.set(baseW, baseH, 1);
+      sprite.userData = { baseW, baseH };
+      return sprite;
+    }
+
+    function createLabels() {
+      countries.forEach(country => {
+        // Position labels slightly above the marker radius
+        const position = latLngToVector3(country.lat, country.lng, 1.20);
+        const sprite = createTextSprite(country.name);
+        sprite.position.copy(position);
+        globe.add(sprite);
+        labels.push(sprite);
+      });
+    }
+
+    // Reusable vectors to avoid per-frame allocations
+    const _worldPos = new THREE.Vector3();
+    const _camDir = new THREE.Vector3();
 
     // Update the selected marker colour imperatively — no reload needed
     window.globeSelectCountry = function(code) {
@@ -753,6 +824,26 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
           child.scale.set(scale, scale, scale);
           child.material.opacity = 0.35 * (1 - (scale - 1) / 0.3);
         }
+      });
+
+      // Update label visibility and scale every frame
+      _camDir.copy(camera.position).normalize();
+      const zoomFactor = currentZoom / DEFAULT_ZOOM;
+      labels.forEach(label => {
+        label.getWorldPosition(_worldPos);
+        // dot > 0  → label is on the front hemisphere
+        const dot = _worldPos.clone().normalize().dot(_camDir);
+        if (dot < 0.08) {
+          label.visible = false;
+          return;
+        }
+        label.visible = true;
+        // Scale sprite so it keeps a roughly constant screen size as you zoom
+        const s = zoomFactor;
+        const { baseW, baseH } = label.userData;
+        label.scale.set(baseW * s, baseH * s, 1);
+        // Fade edges of the globe softly
+        label.material.opacity = Math.min(1, (dot - 0.08) / 0.15);
       });
 
       renderer.render(scene, camera);
