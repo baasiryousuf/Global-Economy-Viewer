@@ -22,6 +22,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     const webViewRef = useRef<WebView>(null);
     const iframeRef = useRef<HTMLIFrameElement>(null);
 
+    // Send a no-arg command name (globePause, globeZoomIn, etc.)
     const sendCommand = useCallback((command: string) => {
       const code = `(function(){ if (window.${command}) window.${command}(); })(); true;`;
       if (Platform.OS === "web") {
@@ -36,9 +37,31 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       }
     }, []);
 
+    // Send a command that takes a single JSON-serialisable argument
+    const sendCommandWithArg = useCallback((fn: string, arg: unknown) => {
+      const serialised = JSON.stringify(arg);
+      const code = `(function(){ if (window.${fn}) window.${fn}(${serialised}); })(); true;`;
+      if (Platform.OS === "web") {
+        try {
+          iframeRef.current?.contentWindow?.postMessage(
+            { type: "globeCommand", command: fn, arg },
+            "*"
+          );
+        } catch {}
+      } else {
+        webViewRef.current?.injectJavaScript(code);
+      }
+    }, []);
+
+    // Pause / resume whenever the prop changes
     React.useEffect(() => {
       sendCommand(paused ? "globePause" : "globeResume");
     }, [paused, sendCommand]);
+
+    // Update selected marker colour without reloading the WebView
+    React.useEffect(() => {
+      sendCommandWithArg("globeSelectCountry", selectedCountryId ?? null);
+    }, [selectedCountryId, sendCommandWithArg]);
 
     useImperativeHandle(
       ref,
@@ -74,6 +97,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       perCapita: c.perCapita,
     }));
 
+    // NOTE: selectedCountryId is intentionally NOT baked into this string.
+    // Doing so would cause a full WebView reload (re-downloading textures) on
+    // every country tap. Marker highlight is applied imperatively via
+    // injectJavaScript / postMessage after load.
     const globeHtml = `
 <!DOCTYPE html>
 <html>
@@ -159,7 +186,6 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     const isDark = ${isDark};
     const primaryColor = 0x1E88E5;
     const secondaryColor = 0x43A047;
-    const selectedId = ${selectedCountryId ? `"${selectedCountryId}"` : "null"};
 
     let scene, camera, renderer, globe, markers = [], clouds;
     let isDragging = false;
@@ -406,13 +432,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         const size = 0.018 + (country.gdp / maxGdp) * 0.035;
         const geometry = new THREE.SphereGeometry(size, 16, 16);
 
-        const isSelected = selectedId === country.code;
-        const color = isSelected ? secondaryColor : primaryColor;
-
         const material = new THREE.MeshBasicMaterial({
-          color: color,
+          color: primaryColor,
           transparent: true,
-          opacity: isSelected ? 1.0 : 0.9,
+          opacity: 0.9,
         });
 
         const marker = new THREE.Mesh(geometry, material);
@@ -424,7 +447,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
 
         const pulseGeometry = new THREE.RingGeometry(size * 1.3, size * 1.6, 32);
         const pulseMaterial = new THREE.MeshBasicMaterial({
-          color: color,
+          color: primaryColor,
           transparent: true,
           opacity: 0.35,
           side: THREE.DoubleSide,
@@ -437,7 +460,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
 
         const beamGeometry = new THREE.CylinderGeometry(0.0015, 0.0015, size * 1.5, 8);
         const beamMaterial = new THREE.MeshBasicMaterial({
-          color: color,
+          color: primaryColor,
           transparent: true,
           opacity: 0.4,
         });
@@ -448,6 +471,15 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         globe.add(beam);
       });
     }
+
+    // Update the selected marker colour imperatively — no reload needed
+    window.globeSelectCountry = function(code) {
+      markers.forEach(m => {
+        const isSelected = code !== null && m.userData.countryCode === code;
+        m.material.color.setHex(isSelected ? secondaryColor : primaryColor);
+        m.material.opacity = isSelected ? 1.0 : 0.9;
+      });
+    };
 
     function addEventListeners() {
       const canvas = renderer.domElement;
@@ -466,8 +498,12 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     }
 
     function onWindowMessage(e) {
-      if (e && e.data && e.data.type === 'globeCommand' && e.data.command) {
-        const fn = window[e.data.command];
+      if (!e || !e.data || e.data.type !== 'globeCommand') return;
+      const { command, arg } = e.data;
+      if (command === 'globeSelectCountry') {
+        window.globeSelectCountry(typeof arg !== 'undefined' ? arg : null);
+      } else {
+        const fn = window[command];
         if (typeof fn === 'function') fn();
       }
     }
@@ -480,20 +516,14 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       targetZoom = clampZoom(z);
       autoRotate = false;
       clearTimeout(window._autoRotateTimer);
-      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
+      window._autoRotateTimer = setTimeout(() => {
+        if (!isPaused) autoRotate = true;
+      }, 3000);
     }
 
-    window.globeZoomIn = function() {
-      setZoom(targetZoom * 0.75);
-    };
-
-    window.globeZoomOut = function() {
-      setZoom(targetZoom * 1.33);
-    };
-
-    window.globeResetZoom = function() {
-      setZoom(DEFAULT_ZOOM);
-    };
+    window.globeZoomIn = function() { setZoom(targetZoom * 0.75); };
+    window.globeZoomOut = function() { setZoom(targetZoom * 1.33); };
+    window.globeResetZoom = function() { setZoom(DEFAULT_ZOOM); };
 
     window.globePause = function() {
       isPaused = true;
@@ -501,11 +531,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       isDragging = false;
       pinchStartDistance = 0;
       clearTimeout(window._autoRotateTimer);
-      // Snap target to current to immediately freeze residual lerp drift
-      if (typeof currentRotation !== 'undefined') {
-        targetRotation.x = currentRotation.x;
-        targetRotation.y = currentRotation.y;
-      }
+      targetRotation.x = currentRotation.x;
+      targetRotation.y = currentRotation.y;
     };
 
     window.globeResume = function() {
@@ -572,7 +599,9 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       isDragging = false;
       pinchStartDistance = 0;
       clearTimeout(window._autoRotateTimer);
-      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
+      window._autoRotateTimer = setTimeout(() => {
+        if (!isPaused) autoRotate = true;
+      }, 3000);
 
       if (e.changedTouches.length === 1 && !touchMoved && Date.now() - touchStartTime < 400) {
         const touch = e.changedTouches[0];
@@ -614,7 +643,9 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     function onMouseUp() {
       isDragging = false;
       clearTimeout(window._autoRotateTimer);
-      window._autoRotateTimer = setTimeout(() => { autoRotate = true; }, 3000);
+      window._autoRotateTimer = setTimeout(() => {
+        if (!isPaused) autoRotate = true;
+      }, 3000);
     }
 
     function onClick(e) {
@@ -697,7 +728,6 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       }
 
       if (isPaused) {
-        // Hard freeze: no lerp catch-up, no movement at all
         targetRotation.x = currentRotation.x;
         targetRotation.y = currentRotation.y;
       } else {
@@ -753,6 +783,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
                   onCountrySelect(country || null);
                 }
               });
+              // Re-apply state after load
+              setTimeout(() => {
+                sendCommand(paused ? "globePause" : "globeResume");
+              }, 100);
             }}
           />
         </View>
@@ -769,7 +803,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
           bounces={false}
           onMessage={handleMessage}
           onLoadEnd={() => {
-            // Re-apply pause state once the WebView is ready
+            // Re-apply pause state once WebView is ready
             setTimeout(() => sendCommand(paused ? "globePause" : "globeResume"), 100);
           }}
           javaScriptEnabled={true}

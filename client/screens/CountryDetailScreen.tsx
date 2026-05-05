@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { StyleSheet, View, ScrollView, Pressable, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -21,7 +21,27 @@ export default function CountryDetailScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
 
-  const country = countries.find((c) => c.id === route.params.countryId);
+  const country = useMemo(
+    () => countries.find((c) => c.id === route.params.countryId),
+    [route.params.countryId]
+  );
+
+  // Memoised rank calculations — avoids sorting on every render
+  const gdpRank = useMemo(() => {
+    if (!country) return 0;
+    return (
+      [...countries].sort((a, b) => b.gdp - a.gdp).findIndex((c) => c.id === country.id) + 1
+    );
+  }, [country]);
+
+  const perCapitaRank = useMemo(() => {
+    if (!country) return 0;
+    return (
+      [...countries]
+        .sort((a, b) => b.perCapita - a.perCapita)
+        .findIndex((c) => c.id === country.id) + 1
+    );
+  }, [country]);
 
   if (!country) {
     return (
@@ -53,7 +73,7 @@ export default function CountryDetailScreen() {
         <ThemedText style={[styles.region, { color: theme.textSecondary }]}>
           {country.region}
         </ThemedText>
-        
+
         <View style={styles.heroStats}>
           <View style={styles.heroStatItem}>
             <ThemedText style={[styles.heroStatLabel, { color: theme.textSecondary }]}>
@@ -146,18 +166,14 @@ export default function CountryDetailScreen() {
           <ThemedText style={[styles.infoLabel, { color: theme.textSecondary }]}>
             GDP Rank
           </ThemedText>
-          <ThemedText style={styles.infoValue}>
-            #{[...countries].sort((a, b) => b.gdp - a.gdp).findIndex((c) => c.id === country.id) + 1} Worldwide
-          </ThemedText>
+          <ThemedText style={styles.infoValue}>#{gdpRank} Worldwide</ThemedText>
         </View>
         <View style={[styles.infoDivider, { backgroundColor: theme.border }]} />
         <View style={styles.infoRow}>
           <ThemedText style={[styles.infoLabel, { color: theme.textSecondary }]}>
             Per Capita Rank
           </ThemedText>
-          <ThemedText style={styles.infoValue}>
-            #{[...countries].sort((a, b) => b.perCapita - a.perCapita).findIndex((c) => c.id === country.id) + 1} Worldwide
-          </ThemedText>
+          <ThemedText style={styles.infoValue}>#{perCapitaRank} Worldwide</ThemedText>
         </View>
       </View>
 
@@ -165,7 +181,9 @@ export default function CountryDetailScreen() {
         <ThemedText style={styles.infoTitle}>Data Sources</ThemedText>
         {dataSources.map((source, index) => (
           <React.Fragment key={source.name}>
-            {index > 0 ? <View style={[styles.infoDivider, { backgroundColor: theme.border }]} /> : null}
+            {index > 0 ? (
+              <View style={[styles.infoDivider, { backgroundColor: theme.border }]} />
+            ) : null}
             <Pressable
               onPress={() => Linking.openURL(source.url)}
               style={({ pressed }) => [styles.sourceRow, { opacity: pressed ? 0.7 : 1 }]}

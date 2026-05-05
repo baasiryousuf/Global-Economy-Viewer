@@ -28,6 +28,31 @@ const springConfig: WithSpringConfig = {
   overshootClamping: false,
 };
 
+// Defined outside component to avoid re-creating the type on every render
+interface StatItemProps {
+  label: string;
+  value: string;
+  color: string;
+  icon: keyof typeof Feather.glyphMap;
+}
+
+function StatItem({ label, value, color, icon }: StatItemProps) {
+  const { theme } = useTheme();
+  return (
+    <View style={styles.statItem}>
+      <View style={[styles.statIconContainer, { backgroundColor: color + "20" }]}>
+        <Feather name={icon} size={14} color={color} />
+      </View>
+      <View style={styles.statContent}>
+        <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
+          {label}
+        </ThemedText>
+        <ThemedText style={styles.statValue}>{value}</ThemedText>
+      </View>
+    </View>
+  );
+}
+
 export function CountryBottomSheet({
   country,
   onClose,
@@ -52,34 +77,10 @@ export function CountryBottomSheet({
 
   const colors = isDark ? Colors.dark : Colors.light;
 
-  const StatItem = ({
-    label,
-    value,
-    color,
-    icon,
-  }: {
-    label: string;
-    value: string;
-    color: string;
-    icon: keyof typeof Feather.glyphMap;
-  }) => (
-    <View style={styles.statItem}>
-      <View style={[styles.statIconContainer, { backgroundColor: color + "20" }]}>
-        <Feather name={icon} size={14} color={color} />
-      </View>
-      <View style={styles.statContent}>
-        <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>
-          {label}
-        </ThemedText>
-        <ThemedText style={styles.statValue}>{value}</ThemedText>
-      </View>
-    </View>
-  );
-
-  const SheetContent = () => (
+  const sheetContent = (
     <View style={[styles.sheetInner, { paddingBottom: Math.max(insets.bottom, 24) + 48 }]}>
       <View style={styles.handle} />
-      
+
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={[styles.flagContainer, { backgroundColor: theme.backgroundSecondary }]}>
@@ -157,24 +158,31 @@ export function CountryBottomSheet({
   );
 
   return (
+    // pointerEvents="none" when hidden so the invisible sheet never blocks globe touches
     <Animated.View
-      style={[
-        styles.container,
-        { bottom: 0 },
-        animatedStyle,
-      ]}
+      style={[styles.container, { bottom: 0 }, animatedStyle]}
+      pointerEvents={isVisible ? "auto" : "none"}
     >
       {Platform.OS === "ios" ? (
         <BlurView
           intensity={80}
           tint={isDark ? "dark" : "light"}
-          style={[styles.blurContainer, { backgroundColor: isDark ? "rgba(26, 31, 41, 0.85)" : "rgba(255, 255, 255, 0.85)" }]}
+          style={[
+            styles.blurContainer,
+            { backgroundColor: isDark ? "rgba(26, 31, 41, 0.85)" : "rgba(255, 255, 255, 0.85)" },
+          ]}
         >
-          <SheetContent />
+          {sheetContent}
         </BlurView>
       ) : (
-        <View style={[styles.androidContainer, { backgroundColor: theme.surface }, Shadows.bottomSheet]}>
-          <SheetContent />
+        <View
+          style={[
+            styles.androidContainer,
+            { backgroundColor: theme.surface },
+            Shadows.bottomSheet,
+          ]}
+        >
+          {sheetContent}
         </View>
       )}
     </Animated.View>

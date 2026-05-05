@@ -23,6 +23,36 @@ type GlobeScreenNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
+// Defined outside GlobeScreen so React never sees a "new" component type on re-render
+interface ZoomButtonProps {
+  icon: keyof typeof Feather.glyphMap;
+  onPress: () => void;
+  testID: string;
+  isDark: boolean;
+  borderColor: string;
+  textColor: string;
+}
+
+function ZoomButton({ icon, onPress, testID, isDark, borderColor, textColor }: ZoomButtonProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.zoomButton,
+        {
+          backgroundColor: isDark ? "rgba(26,31,41,0.85)" : "rgba(255,255,255,0.9)",
+          borderColor,
+          opacity: pressed ? 0.7 : 1,
+          transform: [{ scale: pressed ? 0.92 : 1 }],
+        },
+      ]}
+      testID={testID}
+    >
+      <Feather name={icon} size={20} color={textColor} />
+    </Pressable>
+  );
+}
+
 export default function GlobeScreen() {
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<GlobeScreenNavigationProp>();
@@ -62,34 +92,6 @@ export default function GlobeScreen() {
     else if (action === "out") globeRef.current?.zoomOut();
     else globeRef.current?.resetZoom();
   }, []);
-
-  const ZoomButton = ({
-    icon,
-    onPress,
-    testID,
-  }: {
-    icon: keyof typeof Feather.glyphMap;
-    onPress: () => void;
-    testID: string;
-  }) => (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.zoomButton,
-        {
-          backgroundColor: isDark
-            ? "rgba(26,31,41,0.85)"
-            : "rgba(255,255,255,0.9)",
-          borderColor: theme.border,
-          opacity: pressed ? 0.7 : 1,
-          transform: [{ scale: pressed ? 0.92 : 1 }],
-        },
-      ]}
-      testID={testID}
-    >
-      <Feather name={icon} size={20} color={theme.text} />
-    </Pressable>
-  );
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
@@ -132,14 +134,31 @@ export default function GlobeScreen() {
           { bottom: tabBarHeight + Spacing.lg, right: Spacing.lg },
         ]}
       >
-        <ZoomButton icon="plus" onPress={() => handleZoom("in")} testID="button-zoom-in" />
+        <ZoomButton
+          icon="plus"
+          onPress={() => handleZoom("in")}
+          testID="button-zoom-in"
+          isDark={isDark}
+          borderColor={theme.border}
+          textColor={theme.text}
+        />
         <View style={[styles.zoomDivider, { backgroundColor: theme.border }]} />
-        <ZoomButton icon="minus" onPress={() => handleZoom("out")} testID="button-zoom-out" />
+        <ZoomButton
+          icon="minus"
+          onPress={() => handleZoom("out")}
+          testID="button-zoom-out"
+          isDark={isDark}
+          borderColor={theme.border}
+          textColor={theme.text}
+        />
         <View style={[styles.zoomDivider, { backgroundColor: theme.border }]} />
         <ZoomButton
           icon="maximize-2"
           onPress={() => handleZoom("reset")}
           testID="button-zoom-reset"
+          isDark={isDark}
+          borderColor={theme.border}
+          textColor={theme.text}
         />
       </View>
 
@@ -187,7 +206,6 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 0,
   },
   zoomDivider: {
     height: 1,
