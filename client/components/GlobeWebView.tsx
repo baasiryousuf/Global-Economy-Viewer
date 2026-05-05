@@ -476,16 +476,16 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     function createTextSprite(text) {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      const fontSize = 24;
-      const px = 16, py = 8;
+      const fontSize = 15;
+      const px = 9, py = 4;
 
-      ctx.font = \`600 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
+      ctx.font = \`500 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
       const textW = ctx.measureText(text).width;
       canvas.width = Math.ceil(textW + px * 2);
       canvas.height = Math.ceil(fontSize + py * 2);
 
       // Re-set font after canvas resize (resets context state)
-      ctx.font = \`600 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
+      ctx.font = \`500 \${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif\`;
 
       // Pill background
       const r = canvas.height / 2;
@@ -521,7 +521,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       });
       const sprite = new THREE.Sprite(material);
       // Base world-space size — kept constant; we'll scale each frame with zoom
-      const baseH = 0.10;
+      const baseH = 0.055;
       const baseW = baseH * (canvas.width / canvas.height);
       sprite.scale.set(baseW, baseH, 1);
       sprite.userData = { baseW, baseH };
