@@ -308,24 +308,16 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
       globe.add(clouds);
 
-      // Soft ambient so the night side isn't pitch black
-      const ambientLight = new THREE.AmbientLight(0x223366, 0.55);
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
       scene.add(ambientLight);
 
-      // Warm sun from upper-right — main light source
-      const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.4);
+      const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
       sunLight.position.set(5, 3, 5);
       scene.add(sunLight);
 
-      // Cool blue rim from the opposite side — gives a nice terminator glow
-      const rimLight = new THREE.DirectionalLight(0x3366ff, 0.28);
-      rimLight.position.set(-5, -2, -5);
-      scene.add(rimLight);
-
-      // Subtle top fill to keep polar regions visible
-      const topFill = new THREE.DirectionalLight(0xaaccff, 0.12);
-      topFill.position.set(0, 8, 0);
-      scene.add(topFill);
+      const fillLight = new THREE.DirectionalLight(0x4477ff, 0.15);
+      fillLight.position.set(-5, -3, -5);
+      scene.add(fillLight);
     }
 
     function createStars() {
@@ -416,62 +408,29 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     }
 
     function createAtmosphere() {
-      // Inner thick atmosphere — glows around the limb
-      const innerGeo = new THREE.SphereGeometry(1.09, 64, 64);
-      const innerMat = new THREE.ShaderMaterial({
+      const atmosphereGeometry = new THREE.SphereGeometry(1.12, 64, 64);
+      const atmosphereMaterial = new THREE.ShaderMaterial({
         vertexShader: \`
           varying vec3 vNormal;
-          varying vec3 vPosition;
           void main() {
-            vNormal   = normalize(normalMatrix * normal);
-            vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
+            vNormal = normalize(normalMatrix * normal);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }
         \`,
         fragmentShader: \`
           varying vec3 vNormal;
-          varying vec3 vPosition;
           void main() {
-            float fresnel = 1.0 - abs(dot(normalize(vNormal), normalize(-vPosition)));
-            float intensity = pow(fresnel, 3.2) * 1.1;
-            vec3 color = mix(vec3(0.2, 0.5, 1.0), vec3(0.5, 0.8, 1.0), fresnel);
-            gl_FragColor = vec4(color, intensity);
+            float intensity = pow(0.6 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
+            gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity;
           }
         \`,
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
         transparent: true,
-        depthWrite: false,
       });
-      scene.add(new THREE.Mesh(innerGeo, innerMat));
 
-      // Outer thin halo — wider, fainter blue-white ring
-      const outerGeo = new THREE.SphereGeometry(1.18, 64, 64);
-      const outerMat = new THREE.ShaderMaterial({
-        vertexShader: \`
-          varying vec3 vNormal;
-          varying vec3 vPosition;
-          void main() {
-            vNormal   = normalize(normalMatrix * normal);
-            vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        \`,
-        fragmentShader: \`
-          varying vec3 vNormal;
-          varying vec3 vPosition;
-          void main() {
-            float fresnel = 1.0 - abs(dot(normalize(vNormal), normalize(-vPosition)));
-            float intensity = pow(fresnel, 5.5) * 0.55;
-            gl_FragColor = vec4(0.3, 0.65, 1.0, intensity);
-          }
-        \`,
-        blending: THREE.AdditiveBlending,
-        side: THREE.BackSide,
-        transparent: true,
-        depthWrite: false,
-      });
-      scene.add(new THREE.Mesh(outerGeo, outerMat));
+      const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
+      scene.add(atmosphere);
     }
 
     function latLngToVector3(lat, lng, radius) {
