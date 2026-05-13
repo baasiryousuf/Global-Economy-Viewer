@@ -308,16 +308,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
       globe.add(clouds);
 
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      const ambientLight = new THREE.AmbientLight(0xffffff, 1.0);
       scene.add(ambientLight);
-
-      const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
-      sunLight.position.set(5, 3, 5);
-      scene.add(sunLight);
-
-      const fillLight = new THREE.DirectionalLight(0x4477ff, 0.15);
-      fillLight.position.set(-5, -3, -5);
-      scene.add(fillLight);
     }
 
     function createStars() {
