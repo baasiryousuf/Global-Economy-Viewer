@@ -281,16 +281,18 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       const material = new THREE.MeshPhongMaterial({
         map: earthTexture,
         bumpMap: bumpTexture,
-        bumpScale: 0.02,
+        bumpScale: 0.05,
         specularMap: specTexture,
-        specular: new THREE.Color(0x333333),
-        shininess: 15,
+        specular: new THREE.Color(0x6699cc),
+        shininess: 35,
       });
 
       globe = new THREE.Mesh(geometry, material);
+      // Earth's axial tilt — makes auto-rotation look much more realistic
+      globe.rotation.z = 23.5 * (Math.PI / 180);
       scene.add(globe);
 
-      const cloudGeometry = new THREE.SphereGeometry(1.01, 64, 64);
+      const cloudGeometry = new THREE.SphereGeometry(1.014, 64, 64);
       const cloudTexture = textureLoader.load(
         'https://unpkg.com/three-globe@2.31.1/example/img/earth-clouds.png',
         () => {},
@@ -300,48 +302,73 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       const cloudMaterial = new THREE.MeshPhongMaterial({
         map: cloudTexture,
         transparent: true,
-        opacity: 0.35,
+        opacity: 0.42,
         depthWrite: false,
       });
       clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
       globe.add(clouds);
 
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      // Soft ambient so the night side isn't pitch black
+      const ambientLight = new THREE.AmbientLight(0x223366, 0.55);
       scene.add(ambientLight);
 
-      const sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
+      // Warm sun from upper-right — main light source
+      const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.4);
       sunLight.position.set(5, 3, 5);
       scene.add(sunLight);
 
-      const fillLight = new THREE.DirectionalLight(0x4477ff, 0.15);
-      fillLight.position.set(-5, -3, -5);
-      scene.add(fillLight);
+      // Cool blue rim from the opposite side — gives a nice terminator glow
+      const rimLight = new THREE.DirectionalLight(0x3366ff, 0.28);
+      rimLight.position.set(-5, -2, -5);
+      scene.add(rimLight);
+
+      // Subtle top fill to keep polar regions visible
+      const topFill = new THREE.DirectionalLight(0xaaccff, 0.12);
+      topFill.position.set(0, 8, 0);
+      scene.add(topFill);
     }
 
     function createStars() {
       if (!isDark) return;
-      const starsGeometry = new THREE.BufferGeometry();
-      const starsMaterial = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.015,
-        transparent: true,
-        opacity: 0.8,
-      });
 
-      const starsVertices = [];
-      for (let i = 0; i < 2000; i++) {
-        const x = (Math.random() - 0.5) * 30;
-        const y = (Math.random() - 0.5) * 30;
-        const z = (Math.random() - 0.5) * 30;
-        const dist = Math.sqrt(x*x + y*y + z*z);
-        if (dist > 6) {
-          starsVertices.push(x, y, z);
+      // Two layers: dense small stars + sparse bright ones
+      const layers = [
+        { count: 3500, minR: 8,  maxR: 50, size: 0.012, opacity: 0.75 },
+        { count: 400,  minR: 8,  maxR: 40, size: 0.028, opacity: 0.95 },
+      ];
+
+      layers.forEach(({ count, minR, maxR, size, opacity }) => {
+        const geo = new THREE.BufferGeometry();
+        const positions = [];
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+          // Uniform sphere distribution
+          const theta = Math.random() * 2 * Math.PI;
+          const phi   = Math.acos(2 * Math.random() - 1);
+          const r     = minR + Math.random() * (maxR - minR);
+          positions.push(
+            r * Math.sin(phi) * Math.cos(theta),
+            r * Math.sin(phi) * Math.sin(theta),
+            r * Math.cos(phi)
+          );
+          // Slight color variation: white / warm / cool
+          const t = Math.random();
+          if (t < 0.15)      colors.push(0.8, 0.85, 1.0); // cool blue-white
+          else if (t < 0.25) colors.push(1.0, 0.95, 0.8); // warm yellow-white
+          else               colors.push(1.0, 1.0, 1.0);  // pure white
         }
-      }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('color',    new THREE.Float32BufferAttribute(colors, 3));
 
-      starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starsVertices, 3));
-      const stars = new THREE.Points(starsGeometry, starsMaterial);
-      scene.add(stars);
+        const mat = new THREE.PointsMaterial({
+          vertexColors: true,
+          size,
+          sizeAttenuation: true,
+          transparent: true,
+          opacity,
+        });
+        scene.add(new THREE.Points(geo, mat));
+      });
     }
 
     async function createCountryBorders() {
@@ -351,9 +378,9 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         const countries110 = topojson.feature(world, world.objects.countries);
 
         const borderMaterial = new THREE.LineBasicMaterial({
-          color: isDark ? 0x4A90D9 : 0x1565C0,
+          color: isDark ? 0x5BA8F5 : 0x1976D2,
           transparent: true,
-          opacity: 0.4,
+          opacity: 0.6,
           linewidth: 1,
         });
 
@@ -389,29 +416,62 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     }
 
     function createAtmosphere() {
-      const atmosphereGeometry = new THREE.SphereGeometry(1.12, 64, 64);
-      const atmosphereMaterial = new THREE.ShaderMaterial({
+      // Inner thick atmosphere — glows around the limb
+      const innerGeo = new THREE.SphereGeometry(1.09, 64, 64);
+      const innerMat = new THREE.ShaderMaterial({
         vertexShader: \`
           varying vec3 vNormal;
+          varying vec3 vPosition;
           void main() {
-            vNormal = normalize(normalMatrix * normal);
+            vNormal   = normalize(normalMatrix * normal);
+            vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
           }
         \`,
         fragmentShader: \`
           varying vec3 vNormal;
+          varying vec3 vPosition;
           void main() {
-            float intensity = pow(0.6 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
-            gl_FragColor = vec4(0.3, 0.6, 1.0, 1.0) * intensity;
+            float fresnel = 1.0 - abs(dot(normalize(vNormal), normalize(-vPosition)));
+            float intensity = pow(fresnel, 3.2) * 1.1;
+            vec3 color = mix(vec3(0.2, 0.5, 1.0), vec3(0.5, 0.8, 1.0), fresnel);
+            gl_FragColor = vec4(color, intensity);
           }
         \`,
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
         transparent: true,
+        depthWrite: false,
       });
+      scene.add(new THREE.Mesh(innerGeo, innerMat));
 
-      const atmosphere = new THREE.Mesh(atmosphereGeometry, atmosphereMaterial);
-      scene.add(atmosphere);
+      // Outer thin halo — wider, fainter blue-white ring
+      const outerGeo = new THREE.SphereGeometry(1.18, 64, 64);
+      const outerMat = new THREE.ShaderMaterial({
+        vertexShader: \`
+          varying vec3 vNormal;
+          varying vec3 vPosition;
+          void main() {
+            vNormal   = normalize(normalMatrix * normal);
+            vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        \`,
+        fragmentShader: \`
+          varying vec3 vNormal;
+          varying vec3 vPosition;
+          void main() {
+            float fresnel = 1.0 - abs(dot(normalize(vNormal), normalize(-vPosition)));
+            float intensity = pow(fresnel, 5.5) * 0.55;
+            gl_FragColor = vec4(0.3, 0.65, 1.0, intensity);
+          }
+        \`,
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+      });
+      scene.add(new THREE.Mesh(outerGeo, outerMat));
     }
 
     function latLngToVector3(lat, lng, radius) {
@@ -425,51 +485,68 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       );
     }
 
+    // Soft glow canvas for markers
+    function makeGlowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0,   'rgba(100,180,255,0.9)');
+      g.addColorStop(0.35,'rgba(30,136,229,0.5)');
+      g.addColorStop(1,   'rgba(30,136,229,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+    const glowTexture = makeGlowTexture();
+
     function createMarkers() {
       const maxGdp = Math.max(...countries.map(c => c.gdp));
 
       countries.forEach((country, index) => {
         const position = latLngToVector3(country.lat, country.lng, 1.02);
-        const size = 0.018 + (country.gdp / maxGdp) * 0.035;
+        const size = 0.016 + (country.gdp / maxGdp) * 0.030;
+
+        // Core dot — bright solid sphere
         const geometry = new THREE.SphereGeometry(size, 16, 16);
-
         const material = new THREE.MeshBasicMaterial({
-          color: primaryColor,
+          color: 0x64B4FF,
           transparent: true,
-          opacity: 0.9,
+          opacity: 1.0,
         });
-
         const marker = new THREE.Mesh(geometry, material);
         marker.position.copy(position);
         marker.userData = { countryCode: country.code, countryName: country.name, baseSize: size };
-
         globe.add(marker);
         markers.push(marker);
 
-        const pulseGeometry = new THREE.RingGeometry(size * 1.3, size * 1.6, 32);
-        const pulseMaterial = new THREE.MeshBasicMaterial({
-          color: primaryColor,
+        // Soft glow halo behind the dot (additive sprite)
+        const glowMat = new THREE.SpriteMaterial({
+          map: glowTexture,
+          blending: THREE.AdditiveBlending,
           transparent: true,
-          opacity: 0.35,
+          opacity: 0.7,
+          depthWrite: false,
+        });
+        const glow = new THREE.Sprite(glowMat);
+        glow.position.copy(position);
+        const gs = size * 8;
+        glow.scale.set(gs, gs, 1);
+        globe.add(glow);
+
+        // Pulsing ring
+        const pulseGeometry = new THREE.RingGeometry(size * 1.4, size * 1.75, 32);
+        const pulseMaterial = new THREE.MeshBasicMaterial({
+          color: 0x1E88E5,
+          transparent: true,
+          opacity: 0.45,
           side: THREE.DoubleSide,
         });
         const pulse = new THREE.Mesh(pulseGeometry, pulseMaterial);
         pulse.position.copy(position);
         pulse.lookAt(new THREE.Vector3(0, 0, 0));
-        pulse.userData = { phase: index * 0.2 };
+        pulse.userData = { phase: index * 0.37 };
         globe.add(pulse);
-
-        const beamGeometry = new THREE.CylinderGeometry(0.0015, 0.0015, size * 1.5, 8);
-        const beamMaterial = new THREE.MeshBasicMaterial({
-          color: primaryColor,
-          transparent: true,
-          opacity: 0.4,
-        });
-        const beam = new THREE.Mesh(beamGeometry, beamMaterial);
-        beam.position.copy(position.clone().multiplyScalar(1 + size * 0.8));
-        beam.lookAt(new THREE.Vector3(0, 0, 0));
-        beam.rotateX(Math.PI / 2);
-        globe.add(beam);
       });
     }
 
@@ -547,8 +624,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     window.globeSelectCountry = function(code) {
       markers.forEach(m => {
         const isSelected = code !== null && m.userData.countryCode === code;
-        m.material.color.setHex(isSelected ? secondaryColor : primaryColor);
-        m.material.opacity = isSelected ? 1.0 : 0.9;
+        m.material.color.setHex(isSelected ? 0x66FF99 : 0x64B4FF);
+        m.material.opacity = 1.0;
       });
     };
 
@@ -795,7 +872,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       requestAnimationFrame(animate);
 
       if (autoRotate && !isPaused && !isDragging) {
-        targetRotation.y += 0.0006;
+        targetRotation.y += 0.0004;
       }
 
       if (isPaused) {
