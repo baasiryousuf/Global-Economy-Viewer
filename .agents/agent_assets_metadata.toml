@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "4_AAHvOi9htNpSQ0HLIT1"
+uri = "file://assets/images/icon.png"
+type = "image"
+title = "GeoMetrics App Icon"
