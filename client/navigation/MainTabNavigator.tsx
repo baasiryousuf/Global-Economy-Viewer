@@ -2,22 +2,70 @@ import React from "react";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import GlobeStackNavigator from "@/navigation/GlobeStackNavigator";
 import DataStackNavigator from "@/navigation/DataStackNavigator";
 import TrendsStackNavigator from "@/navigation/TrendsStackNavigator";
+import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
   HomeTab: undefined;
   CountriesTab: undefined;
   TrendsTab: undefined;
+  ProfileTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-export default function MainTabNavigator() {
+function TabBarBackground() {
   const { theme, isDark } = useTheme();
+  if (Platform.OS === "ios") {
+    return (
+      <>
+        <BlurView
+          intensity={80}
+          tint={isDark ? "dark" : "light"}
+          style={StyleSheet.absoluteFill}
+        />
+        {/* Solid strip overlay so icons are always legible */}
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: isDark
+                ? "rgba(10,14,20,0.55)"
+                : "rgba(245,247,250,0.55)",
+              borderTopWidth: 1,
+              borderTopColor: isDark
+                ? "rgba(74,144,217,0.25)"
+                : "rgba(21,101,192,0.15)",
+            },
+          ]}
+        />
+      </>
+    );
+  }
+  return (
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: isDark
+            ? "rgba(10,14,20,0.96)"
+            : "rgba(245,247,250,0.96)",
+          borderTopWidth: 1,
+          borderTopColor: isDark
+            ? "rgba(74,144,217,0.3)"
+            : "rgba(21,101,192,0.18)",
+        },
+      ]}
+    />
+  );
+}
+
+export default function MainTabNavigator() {
+  const { theme } = useTheme();
 
   return (
     <Tab.Navigator
@@ -26,30 +74,19 @@ export default function MainTabNavigator() {
         tabBarActiveTintColor: theme.tabIconSelected,
         tabBarInactiveTintColor: theme.tabIconDefault,
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: "600",
           marginTop: -2,
         },
         tabBarStyle: {
           position: "absolute",
-          backgroundColor: Platform.select({
-            ios: "transparent",
-            android: theme.backgroundRoot + "F2",
-            web: theme.backgroundRoot + "F2",
-          }),
+          backgroundColor: "transparent",
           borderTopWidth: 0,
           elevation: 0,
           height: Platform.OS === "ios" ? 88 : 64,
           paddingTop: 6,
         },
-        tabBarBackground: () =>
-          Platform.OS === "ios" ? (
-            <BlurView
-              intensity={100}
-              tint={isDark ? "dark" : "light"}
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null,
+        tabBarBackground: () => <TabBarBackground />,
         headerShown: false,
       }}
     >
@@ -59,7 +96,7 @@ export default function MainTabNavigator() {
         options={{
           title: "Home",
           tabBarIcon: ({ color, focused }) => (
-            <Feather name="home" size={focused ? 24 : 22} color={color} />
+            <Feather name="globe" size={focused ? 24 : 22} color={color} />
           ),
         }}
       />
@@ -79,11 +116,17 @@ export default function MainTabNavigator() {
         options={{
           title: "Trends",
           tabBarIcon: ({ color, focused }) => (
-            <Feather
-              name="trending-up"
-              size={focused ? 24 : 22}
-              color={color}
-            />
+            <Feather name="trending-up" size={focused ? 24 : 22} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="ProfileTab"
+        component={ProfileStackNavigator}
+        options={{
+          title: "Profile",
+          tabBarIcon: ({ color, focused }) => (
+            <Feather name="user" size={focused ? 24 : 22} color={color} />
           ),
         }}
       />
