@@ -11,6 +11,7 @@ import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useTheme } from "@/hooks/useTheme";
 import { Colors, Spacing, BorderRadius, Typography } from "@/constants/theme";
 import { Feather } from "@expo/vector-icons";
+import { countries } from "@/data/countries";
 
 function Row({
   icon,
@@ -54,16 +55,16 @@ export default function ProfileScreen() {
         </View>
         <Text style={[styles.displayName, { color: theme.text }]}>GeoMetrics User</Text>
         <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Tracking 29 economies worldwide
+          Tracking {countries.length} economies worldwide
         </Text>
       </View>
 
       {/* Stats strip */}
       <View style={[styles.statsRow, { backgroundColor: theme.backgroundDefault, borderColor: theme.border }]}>
         {[
-          { label: "Countries", value: "29" },
+          { label: "Countries", value: String(countries.length) },
           { label: "Indicators", value: "5" },
-          { label: "Data Points", value: "145" },
+          { label: "Data Points", value: String(countries.length * 15) },
         ].map((s, i) => (
           <View key={s.label} style={[styles.statCell, i < 2 && { borderRightWidth: 1, borderRightColor: theme.border }]}>
             <Text style={[styles.statValue, { color: theme.primary }]}>{s.value}</Text>
