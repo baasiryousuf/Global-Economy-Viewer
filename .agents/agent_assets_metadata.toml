@@ -1,5 +1,10 @@
 uploads = []
-generated = []
+
+[[generated]]
+id = "d9FFNKjWQQXNbsLbOfgRA"
+uri = "file://attached_assets/generated_images/app_icon_for_a_8baf.png"
+type = "image"
+title = "generated_image"
 
 [[outputs]]
 id = "4_AAHvOi9htNpSQ0HLIT1"
