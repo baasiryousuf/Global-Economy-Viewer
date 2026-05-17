@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { StyleSheet, View, Pressable, Platform } from "react-native";
 import Animated, {
   useAnimatedStyle,
+  useSharedValue,
   withSpring,
   WithSpringConfig,
 } from "react-native-reanimated";
@@ -62,14 +63,20 @@ export function CountryBottomSheet({
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
+  // Mirror the React prop into a shared value so the worklet runs on the UI thread
+  const visibleSV = useSharedValue(isVisible ? 1 : 0);
+  useEffect(() => {
+    visibleSV.value = isVisible ? 1 : 0;
+  }, [isVisible, visibleSV]);
+
   const animatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
         {
-          translateY: withSpring(isVisible ? 0 : 400, springConfig),
+          translateY: withSpring(visibleSV.value === 1 ? 0 : 400, springConfig),
         },
       ],
-      opacity: withSpring(isVisible ? 1 : 0, springConfig),
+      opacity: withSpring(visibleSV.value === 1 ? 1 : 0, springConfig),
     };
   });
 

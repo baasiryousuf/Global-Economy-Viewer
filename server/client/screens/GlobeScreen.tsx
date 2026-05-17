@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useRef, useEffect } from "react";
 import { StyleSheet, View, Pressable, Platform } from "react-native";
 import { useNavigation, CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -59,9 +59,19 @@ export default function GlobeScreen() {
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
   const globeRef = useRef<GlobeWebViewHandle>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [showSheet, setShowSheet] = useState(false);
+
+  // Clean up the deferred-clear timer if the component unmounts mid-animation
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleCountrySelect = useCallback((country: Country | null) => {
     setSelectedCountry(country);
@@ -73,7 +83,11 @@ export default function GlobeScreen() {
 
   const handleClose = useCallback(() => {
     setShowSheet(false);
-    setTimeout(() => setSelectedCountry(null), 300);
+    if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setSelectedCountry(null);
+      closeTimerRef.current = null;
+    }, 300);
   }, []);
 
   const handleViewDetails = useCallback(

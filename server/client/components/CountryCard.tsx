@@ -29,7 +29,8 @@ const springConfig: WithSpringConfig = {
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export function CountryCard({ country, onPress, rank }: CountryCardProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
+  const colors = isDark ? Colors.dark : Colors.light;
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -80,11 +81,11 @@ export function CountryCard({ country, onPress, rank }: CountryCardProps) {
       <View style={styles.rightSection}>
         <View style={styles.statsColumn}>
           <View style={styles.statRow}>
-            <View style={[styles.statDot, { backgroundColor: Colors.dark.primary }]} />
+            <View style={[styles.statDot, { backgroundColor: colors.primary }]} />
             <ThemedText style={styles.statValue}>{country.gdpFormatted}</ThemedText>
           </View>
           <View style={styles.statRow}>
-            <View style={[styles.statDot, { backgroundColor: Colors.dark.secondary }]} />
+            <View style={[styles.statDot, { backgroundColor: colors.secondary }]} />
             <ThemedText style={[styles.statValueSmall, { color: theme.textSecondary }]}>
               {country.perCapitaFormatted}
             </ThemedText>
