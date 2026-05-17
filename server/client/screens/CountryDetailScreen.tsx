@@ -1,5 +1,12 @@
-import React, { useMemo } from "react";
-import { StyleSheet, View, ScrollView, Pressable, Linking } from "react-native";
+import React, { useMemo, useState, useEffect } from "react";
+import {
+  StyleSheet,
+  View,
+  ScrollView,
+  Pressable,
+  Linking,
+  InteractionManager,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useRoute, RouteProp } from "@react-navigation/native";
@@ -21,12 +28,20 @@ export default function CountryDetailScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
 
+  // Defer heavy chart render until after the navigation slide animation finishes
+  const [chartReady, setChartReady] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => {
+      setChartReady(true);
+    });
+    return () => task.cancel();
+  }, []);
+
   const country = useMemo(
     () => countries.find((c) => c.id === route.params.countryId),
     [route.params.countryId]
   );
 
-  // Memoised rank calculations — avoids sorting on every render
   const gdpRank = useMemo(() => {
     if (!country) return 0;
     return (
@@ -65,6 +80,7 @@ export default function CountryDetailScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
+      {/* Hero card */}
       <View style={[styles.heroCard, { backgroundColor: theme.surface }]}>
         <View style={[styles.flagLarge, { backgroundColor: theme.backgroundSecondary }]}>
           <ThemedText style={styles.flagEmoji}>{country.flag}</ThemedText>
@@ -95,6 +111,7 @@ export default function CountryDetailScreen() {
         </View>
       </View>
 
+      {/* Stat cards */}
       <View style={styles.statsRow}>
         <StatCard
           label="Population"
@@ -142,8 +159,14 @@ export default function CountryDetailScreen() {
         <View style={{ flex: 1 }} />
       </View>
 
-      <GDPChart data={country.gdpHistory} title="GDP Trend (5 Years)" />
+      {/* GDP chart — only rendered after navigation animation completes */}
+      {chartReady ? (
+        <GDPChart data={country.gdpHistory} title="GDP Trend (15 Years)" />
+      ) : (
+        <View style={[styles.chartPlaceholder, { backgroundColor: theme.surface }]} />
+      )}
 
+      {/* Economic overview */}
       <View style={[styles.infoCard, { backgroundColor: theme.surface }]}>
         <ThemedText style={styles.infoTitle}>Economic Overview</ThemedText>
         <View style={styles.infoRow}>
@@ -177,6 +200,7 @@ export default function CountryDetailScreen() {
         </View>
       </View>
 
+      {/* Data sources */}
       <View style={[styles.sourcesCard, { backgroundColor: theme.surface }]}>
         <ThemedText style={styles.infoTitle}>Data Sources</ThemedText>
         {dataSources.map((source, index) => (
@@ -207,7 +231,7 @@ export default function CountryDetailScreen() {
 
       <View style={styles.disclaimer}>
         <ThemedText style={[styles.disclaimerText, { color: theme.textSecondary }]}>
-          Data sourced from World Bank, IMF, and Bloomberg. Figures are estimates for 2022-2023.
+          Data sourced from IMF WEO 2024. Figures are estimates for 2023-2024.
         </ThemedText>
       </View>
     </ScrollView>
@@ -215,12 +239,8 @@ export default function CountryDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: Spacing.lg,
-  },
+  container: { flex: 1 },
+  content: { paddingHorizontal: Spacing.lg },
   heroCard: {
     padding: Spacing["2xl"],
     borderRadius: BorderRadius["2xl"],
@@ -235,71 +255,46 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: Spacing.lg,
   },
-  flagEmoji: {
-    fontSize: 40,
-  },
+  flagEmoji: { fontSize: 40 },
   countryName: {
     fontSize: 28,
     fontWeight: "700",
     textAlign: "center",
     marginBottom: Spacing.xs,
   },
-  region: {
-    fontSize: 16,
-    marginBottom: Spacing.xl,
-  },
-  heroStats: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  heroStatItem: {
-    alignItems: "center",
-    paddingHorizontal: Spacing["2xl"],
-  },
+  region: { fontSize: 16, marginBottom: Spacing.xl },
+  heroStats: { flexDirection: "row", alignItems: "center" },
+  heroStatItem: { alignItems: "center", paddingHorizontal: Spacing["2xl"] },
   heroStatLabel: {
     fontSize: 12,
     marginBottom: Spacing.xs,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  heroStatValue: {
-    fontSize: 24,
-    fontWeight: "700",
-  },
-  heroDivider: {
-    width: 1,
-    height: 40,
-  },
-  statsRow: {
-    flexDirection: "row",
-    marginBottom: Spacing.md,
+  heroStatValue: { fontSize: 24, fontWeight: "700" },
+  heroDivider: { width: 1, height: 40 },
+  statsRow: { flexDirection: "row", marginBottom: Spacing.md },
+  chartPlaceholder: {
+    height: 260,
+    borderRadius: BorderRadius.lg,
+    marginTop: Spacing.lg,
+    opacity: 0.4,
   },
   infoCard: {
     padding: Spacing.xl,
     borderRadius: BorderRadius.lg,
     marginTop: Spacing.lg,
   },
-  infoTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginBottom: Spacing.lg,
-  },
+  infoTitle: { fontSize: 18, fontWeight: "600", marginBottom: Spacing.lg },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: Spacing.sm,
   },
-  infoLabel: {
-    fontSize: 14,
-  },
-  infoValue: {
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  infoDivider: {
-    height: 1,
-  },
+  infoLabel: { fontSize: 14 },
+  infoValue: { fontSize: 14, fontWeight: "500" },
+  infoDivider: { height: 1 },
   sourcesCard: {
     padding: Spacing.xl,
     borderRadius: BorderRadius.lg,
@@ -311,10 +306,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: Spacing.md,
   },
-  sourceInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  sourceInfo: { flexDirection: "row", alignItems: "center" },
   sourceIcon: {
     width: 36,
     height: 36,
@@ -323,21 +315,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginRight: Spacing.md,
   },
-  sourceName: {
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  sourceType: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  disclaimer: {
-    paddingVertical: Spacing.xl,
-    alignItems: "center",
-  },
-  disclaimerText: {
-    fontSize: 12,
-    textAlign: "center",
-    lineHeight: 18,
-  },
+  sourceName: { fontSize: 15, fontWeight: "500" },
+  sourceType: { fontSize: 12, marginTop: 2 },
+  disclaimer: { paddingVertical: Spacing.xl, alignItems: "center" },
+  disclaimerText: { fontSize: 12, textAlign: "center", lineHeight: 18 },
 });

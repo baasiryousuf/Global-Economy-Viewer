@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useMemo } from "react";
 import { StyleSheet, View, Dimensions, PanResponder } from "react-native";
 import Svg, {
   Line,
@@ -30,7 +30,6 @@ interface GDPChartProps {
 }
 
 const PAD = { top: 22, right: 12, bottom: 32, left: 54 };
-// Height of the grip pill that sits above the chart area
 const GRIP_H = 14;
 const GRIP_W = 22;
 const GRIP_R = 5;
@@ -42,50 +41,78 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
   const [selectedIndex, setSelectedIndex] = useState(data.length - 1);
   const displayProgress = useSharedValue(1);
 
+  // ── Geometry — all memoised so re-renders from selectedIndex don't recompute ──
+  const { width, height, chartW, chartH, xScale, yScale, linePath, areaPath, labelStep } =
+    useMemo(() => {
+      const screenWidth = Dimensions.get("window").width;
+      const w = screenWidth - Spacing.lg * 4;
+      const h = 190;
+      const cW = w - PAD.left - PAD.right;
+      const cH = h - PAD.top - PAD.bottom;
+
+      const values = data.map((d) => d.value);
+      const minV = Math.min(...values) * 0.88;
+      const maxV = Math.max(...values) * 1.08;
+
+      const xs = (i: number) => PAD.left + (i / (data.length - 1)) * cW;
+      const ys = (v: number) =>
+        PAD.top + cH - ((v - minV) / (maxV - minV)) * cH;
+
+      const lp = data
+        .map((d, i) => `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(d.value).toFixed(1)}`)
+        .join(" ");
+
+      const ap =
+        `${lp}` +
+        ` L ${xs(data.length - 1).toFixed(1)} ${(PAD.top + cH).toFixed(1)}` +
+        ` L ${PAD.left.toFixed(1)} ${(PAD.top + cH).toFixed(1)} Z`;
+
+      return {
+        width: w,
+        height: h,
+        chartW: cW,
+        chartH: cH,
+        xScale: xs,
+        yScale: ys,
+        linePath: lp,
+        areaPath: ap,
+        labelStep: Math.ceil(data.length / 7),
+      };
+    }, [data]);
+
+  // Grid values — memoised separately (depends only on data)
+  const gridRows = useMemo(() => {
+    const values = data.map((d) => d.value);
+    const minV = Math.min(...values) * 0.88;
+    const maxV = Math.max(...values) * 1.08;
+    return [0, 0.5, 1].map((ratio) => ({
+      y: PAD.top + chartH * (1 - ratio),
+      v: minV + (maxV - minV) * ratio,
+    }));
+  }, [data, chartH]);
+
+  // Selected-point derived values — cheap, runs when selectedIndex changes
   const selectedPoint = data[selectedIndex];
   const prevPoint = selectedIndex > 0 ? data[selectedIndex - 1] : null;
   const yoyChange = prevPoint
     ? ((selectedPoint.value - prevPoint.value) / prevPoint.value) * 100
     : null;
 
-  // ── Geometry ──────────────────────────────────────────────────────────────
-  const screenWidth = Dimensions.get("window").width;
-  const width = screenWidth - Spacing.lg * 4;
-  const height = 190;
-  const chartW = width - PAD.left - PAD.right;
-  const chartH = height - PAD.top - PAD.bottom;
-
-  const values = data.map((d) => d.value);
-  const minV = Math.min(...values) * 0.88;
-  const maxV = Math.max(...values) * 1.08;
-
-  const xScale = (i: number) => PAD.left + (i / (data.length - 1)) * chartW;
-  const yScale = (v: number) =>
-    PAD.top + chartH - ((v - minV) / (maxV - minV)) * chartH;
-
-  const linePath = data
-    .map((d, i) => `${i === 0 ? "M" : "L"} ${xScale(i).toFixed(1)} ${yScale(d.value).toFixed(1)}`)
-    .join(" ");
-
-  const areaPath =
-    `${linePath}` +
-    ` L ${xScale(data.length - 1).toFixed(1)} ${(PAD.top + chartH).toFixed(1)}` +
-    ` L ${PAD.left.toFixed(1)} ${(PAD.top + chartH).toFixed(1)} Z`;
+  const selX = xScale(selectedIndex);
+  const selY = yScale(selectedPoint.value);
+  const gripX = selX - GRIP_W / 2;
+  const gripY = PAD.top - GRIP_H - 4;
 
   const primary = colors.primary;
   const gridColor = theme.border;
   const labelColor = colors.textSecondary;
-  const selX = xScale(selectedIndex);
-  const selY = yScale(selectedPoint.value);
-  // Grip pill: centred on the scrubber x, sits just above the chart top
-  const gripX = selX - GRIP_W / 2;
-  const gripY = PAD.top - GRIP_H - 4;
 
-  // ── Touch scrubbing via PanResponder ──────────────────────────────────────
-  const handleTouch = useCallback(
+  // ── Touch scrubbing ───────────────────────────────────────────────────────
+  // Use a ref so the PanResponder (created once) always calls the latest version
+  const handleTouchRef = useRef<(x: number) => void>(() => {});
+  handleTouchRef.current = useCallback(
     (nativeX: number) => {
-      const chartX = nativeX - PAD.left;
-      const fraction = Math.max(0, Math.min(1, chartX / chartW));
+      const fraction = Math.max(0, Math.min(1, (nativeX - PAD.left) / chartW));
       const index = Math.round(fraction * (data.length - 1));
       setSelectedIndex(index);
       displayProgress.value = 0;
@@ -97,29 +124,22 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
     [chartW, data.length, displayProgress]
   );
 
+  // PanResponder created once — reads handleTouchRef so closure is never stale
   const panResponder = useRef(
     PanResponder.create({
-      // Claim the gesture immediately on touch-down so the scrubber
-      // responds without waiting for the direction heuristic.
       onStartShouldSetPanResponder: () => true,
-      // On move, only hold the responder when horizontal drag dominates;
-      // otherwise release it so the parent ScrollView can scroll vertically.
-      onMoveShouldSetPanResponder: (_evt, gs) =>
+      onMoveShouldSetPanResponder: (_e, gs) =>
         Math.abs(gs.dx) > Math.abs(gs.dy) + 2,
-      onPanResponderGrant: (evt) => handleTouch(evt.nativeEvent.locationX),
-      onPanResponderMove: (evt) => handleTouch(evt.nativeEvent.locationX),
+      onPanResponderGrant: (e) => handleTouchRef.current(e.nativeEvent.locationX),
+      onPanResponderMove: (e) => handleTouchRef.current(e.nativeEvent.locationX),
     })
   ).current;
 
   // ── Animated value badge ──────────────────────────────────────────────────
   const valueStyle = useAnimatedStyle(() => ({
     opacity: interpolate(displayProgress.value, [0, 0.5, 1], [0.35, 1, 1]),
-    transform: [
-      { translateY: interpolate(displayProgress.value, [0, 1], [6, 0]) },
-    ],
+    transform: [{ translateY: interpolate(displayProgress.value, [0, 1], [6, 0]) }],
   }));
-
-  const labelStep = Math.ceil(data.length / 7);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
@@ -172,7 +192,7 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
         ) : null}
       </Animated.View>
 
-      {/* Chart — panResponder captures horizontal swipes */}
+      {/* Chart */}
       <View {...panResponder.panHandlers} style={{ width, height }}>
         <Svg width={width} height={height}>
           <Defs>
@@ -182,55 +202,46 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             </LinearGradient>
           </Defs>
 
-          {/* Horizontal grid lines */}
-          {[0, 0.5, 1].map((ratio, i) => {
-            const y = PAD.top + chartH * (1 - ratio);
-            const v = minV + (maxV - minV) * ratio;
-            return (
-              <React.Fragment key={i}>
-                <Line
-                  x1={PAD.left} y1={y}
-                  x2={width - PAD.right} y2={y}
-                  stroke={gridColor} strokeWidth={0.8} strokeDasharray="4,4"
-                />
-                <SvgText
-                  x={PAD.left - 6} y={y + 4}
-                  fontSize={9} fill={labelColor} textAnchor="end"
-                >
-                  {formatCurrency(v)}
-                </SvgText>
-              </React.Fragment>
-            );
-          })}
+          {/* Grid lines */}
+          {gridRows.map(({ y, v }, i) => (
+            <React.Fragment key={i}>
+              <Line
+                x1={PAD.left} y1={y}
+                x2={width - PAD.right} y2={y}
+                stroke={gridColor} strokeWidth={0.8} strokeDasharray="4,4"
+              />
+              <SvgText
+                x={PAD.left - 6} y={y + 4}
+                fontSize={9} fill={labelColor} textAnchor="end"
+              >
+                {formatCurrency(v)}
+              </SvgText>
+            </React.Fragment>
+          ))}
 
-          {/* Area fill */}
+          {/* Area + line — static paths, never recomputed on scrub */}
           <Path d={areaPath} fill="url(#areaGrad)" />
-
-          {/* Main line */}
           <Path
             d={linePath}
             stroke={primary} strokeWidth={2}
             fill="none" strokeLinecap="round" strokeLinejoin="round"
           />
 
-          {/* ── Scrubber ── */}
-          {/* Dotted vertical rule from grip bottom to chart bottom */}
+          {/* Scrubber: dotted vertical rule */}
           <Line
             x1={selX} y1={PAD.top}
             x2={selX} y2={PAD.top + chartH}
             stroke={primary} strokeWidth={1.5}
-            strokeDasharray="3,4"
-            opacity={0.75}
+            strokeDasharray="3,4" opacity={0.75}
           />
 
-          {/* Grip pill at the top of the scrubber line */}
+          {/* Grip pill */}
           <Rect
             x={gripX} y={gripY}
             width={GRIP_W} height={GRIP_H}
             rx={GRIP_R} ry={GRIP_R}
             fill={primary}
           />
-          {/* Three tiny grip lines inside the pill */}
           {[-4, 0, 4].map((dx) => (
             <Line
               key={dx}
@@ -240,15 +251,12 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             />
           ))}
 
-          {/* Scrubber dot on the line */}
-          <Circle
-            cx={selX} cy={selY}
-            r={7}
-            fill={theme.surface} stroke={primary} strokeWidth={2.5}
-          />
+          {/* Scrubber dot */}
+          <Circle cx={selX} cy={selY} r={7}
+            fill={theme.surface} stroke={primary} strokeWidth={2.5} />
           <Circle cx={selX} cy={selY} r={3.5} fill={primary} />
 
-          {/* Dim dots for all non-selected years */}
+          {/* Dim dots for non-selected years */}
           {data.map((d, i) =>
             i === selectedIndex ? null : (
               <Circle
@@ -261,12 +269,10 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             )
           )}
 
-          {/* X-axis year labels (sampled) */}
+          {/* X-axis labels (sampled) */}
           {data.map((d, i) => {
             const isSel = i === selectedIndex;
-            const show =
-              isSel || i % labelStep === 0 || i === 0 || i === data.length - 1;
-            if (!show) return null;
+            if (!isSel && i % labelStep !== 0 && i !== 0 && i !== data.length - 1) return null;
             return (
               <SvgText
                 key={d.year}
@@ -281,12 +287,8 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             );
           })}
 
-          {/* Transparent hit-area over full chart */}
-          <Rect
-            x={PAD.left} y={0}
-            width={chartW} height={height}
-            fill="transparent"
-          />
+          {/* Transparent full-chart hit area */}
+          <Rect x={PAD.left} y={0} width={chartW} height={height} fill="transparent" />
         </Svg>
       </View>
     </View>
@@ -306,18 +308,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: Spacing.sm,
   },
-  title: {
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  dragHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  hintText: {
-    fontSize: 11,
-  },
+  title: { fontSize: 15, fontWeight: "600" },
+  dragHint: { flexDirection: "row", alignItems: "center", gap: 4 },
+  hintText: { fontSize: 11 },
   valueRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -329,15 +322,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: BorderRadius.full,
   },
-  yearText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  valueText: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-  },
+  yearText: { fontSize: 12, fontWeight: "700" },
+  valueText: { fontSize: 22, fontWeight: "700", letterSpacing: -0.5 },
   changePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -346,8 +332,5 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 20,
   },
-  changeText: {
-    fontSize: 12,
-    fontWeight: "600",
-  },
+  changeText: { fontSize: 12, fontWeight: "600" },
 });
