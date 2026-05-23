@@ -2,11 +2,13 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import CountryDetailScreen from "@/screens/CountryDetailScreen";
+import CompareScreen from "@/screens/CompareScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
 
 export type RootStackParamList = {
   Main: undefined;
   CountryDetail: { countryId: string };
+  Compare: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -25,8 +27,13 @@ export default function RootStackNavigator() {
         name="CountryDetail"
         component={CountryDetailScreen}
         options={({ route }) => ({
-          headerTitle: "Country Details",
+          headerTitle: "Country Profile",
         })}
+      />
+      <Stack.Screen
+        name="Compare"
+        component={CompareScreen}
+        options={{ headerTitle: "Compare Economies" }}
       />
     </Stack.Navigator>
   );

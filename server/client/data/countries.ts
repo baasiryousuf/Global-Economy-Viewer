@@ -1,3 +1,5 @@
+export type IncomeGroup = "Low" | "Lower-Middle" | "Upper-Middle" | "High";
+
 export interface Country {
   id: string;
   name: string;
@@ -5,34 +7,41 @@ export interface Country {
   flag: string;
   gdp: number;
   gdpFormatted: string;
+  gdpGrowth: number;
   perCapita: number;
   perCapitaFormatted: string;
   population: number;
   populationFormatted: string;
   region: string;
+  subRegion: string;
+  incomeGroup: IncomeGroup;
   lat: number;
   lng: number;
-  gdpGrowth: number;
   inflation: number;
   unemployment: number;
   fiscalDeficit: number;
+  governmentDebt: number;
+  currentAccount: number;
+  interestRate: number;
+  exports: number;
+  imports: number;
+  tradeBalance: number;
+  hdi: number;
   gdpHistory: { year: number; value: number }[];
 }
-
-export const dataSources = [
-  { name: "IMF WEO", url: "https://www.imf.org/en/Data", type: "GDP & Fiscal Data" },
-  { name: "World Bank", url: "https://data.worldbank.org", type: "Population & Per Capita" },
-  { name: "OECD", url: "https://data.oecd.org", type: "Employment & Inflation" },
-];
 
 export const countries: Country[] = [
   {
     id: "usa", name: "United States", code: "US", flag: "🇺🇸",
     gdp: 28780000000000, gdpFormatted: "$28.78T",
+    gdpGrowth: 2.8,
     perCapita: 85370, perCapitaFormatted: "$85,370",
     population: 339996563, populationFormatted: "340.0M",
-    region: "North America", lat: 37.0902, lng: -95.7129,
-    gdpGrowth: 2.8, inflation: 2.9, unemployment: 3.9, fiscalDeficit: -6.5,
+    region: "North America", subRegion: "Northern America", incomeGroup: "High",
+    lat: 37.0902, lng: -95.7129,
+    inflation: 2.9, unemployment: 3.9, fiscalDeficit: -6.5,
+    governmentDebt: 122.1, currentAccount: -3.1, interestRate: 5.33,
+    exports: 3050, imports: 3100, tradeBalance: -50, hdi: 0.927,
     gdpHistory: [
       { year: 2010, value: 14964400000000 }, { year: 2011, value: 15517900000000 },
       { year: 2012, value: 16155300000000 }, { year: 2013, value: 16784900000000 },
@@ -47,10 +56,14 @@ export const countries: Country[] = [
   {
     id: "chn", name: "China", code: "CN", flag: "🇨🇳",
     gdp: 18530000000000, gdpFormatted: "$18.53T",
+    gdpGrowth: 4.8,
     perCapita: 13136, perCapitaFormatted: "$13,136",
     population: 1409670000, populationFormatted: "1.41B",
-    region: "Asia", lat: 35.8617, lng: 104.1954,
-    gdpGrowth: 4.8, inflation: 0.3, unemployment: 5.1, fiscalDeficit: -7.4,
+    region: "Asia", subRegion: "Eastern Asia", incomeGroup: "Upper-Middle",
+    lat: 35.8617, lng: 104.1954,
+    inflation: 0.3, unemployment: 5.1, fiscalDeficit: -7.4,
+    governmentDebt: 83.0, currentAccount: 1.5, interestRate: 3.45,
+    exports: 3380, imports: 2590, tradeBalance: 790, hdi: 0.788,
     gdpHistory: [
       { year: 2010, value: 6087200000000 }, { year: 2011, value: 7551500000000 },
       { year: 2012, value: 8532200000000 }, { year: 2013, value: 9570500000000 },
@@ -65,10 +78,14 @@ export const countries: Country[] = [
   {
     id: "deu", name: "Germany", code: "DE", flag: "🇩🇪",
     gdp: 4530000000000, gdpFormatted: "$4.53T",
+    gdpGrowth: -0.2,
     perCapita: 53970, perCapitaFormatted: "$53,970",
     population: 83982000, populationFormatted: "84.0M",
-    region: "Europe", lat: 51.1657, lng: 10.4515,
-    gdpGrowth: -0.2, inflation: 2.2, unemployment: 3.4, fiscalDeficit: -1.7,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 51.1657, lng: 10.4515,
+    inflation: 2.2, unemployment: 3.4, fiscalDeficit: -1.7,
+    governmentDebt: 64.3, currentAccount: 5.0, interestRate: 4.5,
+    exports: 1560, imports: 1380, tradeBalance: 180, hdi: 0.950,
     gdpHistory: [
       { year: 2010, value: 3417100000000 }, { year: 2011, value: 3757700000000 },
       { year: 2012, value: 3543000000000 }, { year: 2013, value: 3752500000000 },
@@ -83,10 +100,14 @@ export const countries: Country[] = [
   {
     id: "jpn", name: "Japan", code: "JP", flag: "🇯🇵",
     gdp: 4110000000000, gdpFormatted: "$4.11T",
+    gdpGrowth: 0.3,
     perCapita: 33138, perCapitaFormatted: "$33,138",
     population: 124000000, populationFormatted: "124.0M",
-    region: "Asia", lat: 36.2048, lng: 138.2529,
-    gdpGrowth: 0.3, inflation: 2.6, unemployment: 2.5, fiscalDeficit: -6.3,
+    region: "Asia", subRegion: "Eastern Asia", incomeGroup: "High",
+    lat: 36.2048, lng: 138.2529,
+    inflation: 2.6, unemployment: 2.5, fiscalDeficit: -6.3,
+    governmentDebt: 255.0, currentAccount: 3.5, interestRate: 0.1,
+    exports: 715, imports: 800, tradeBalance: -85, hdi: 0.920,
     gdpHistory: [
       { year: 2010, value: 5700100000000 }, { year: 2011, value: 6157460000000 },
       { year: 2012, value: 6203213000000 }, { year: 2013, value: 5155717000000 },
@@ -101,10 +122,14 @@ export const countries: Country[] = [
   {
     id: "ind", name: "India", code: "IN", flag: "🇮🇳",
     gdp: 3940000000000, gdpFormatted: "$3.94T",
+    gdpGrowth: 7.0,
     perCapita: 2731, perCapitaFormatted: "$2,731",
     population: 1441720000, populationFormatted: "1.44B",
-    region: "Asia", lat: 20.5937, lng: 78.9629,
-    gdpGrowth: 7.0, inflation: 4.6, unemployment: 7.8, fiscalDeficit: -5.6,
+    region: "Asia", subRegion: "Southern Asia", incomeGroup: "Lower-Middle",
+    lat: 20.5937, lng: 78.9629,
+    inflation: 4.6, unemployment: 7.8, fiscalDeficit: -5.6,
+    governmentDebt: 81.0, currentAccount: -1.2, interestRate: 6.5,
+    exports: 770, imports: 900, tradeBalance: -130, hdi: 0.644,
     gdpHistory: [
       { year: 2010, value: 1708459000000 }, { year: 2011, value: 1835811000000 },
       { year: 2012, value: 1827637000000 }, { year: 2013, value: 1856723000000 },
@@ -119,10 +144,14 @@ export const countries: Country[] = [
   {
     id: "gbr", name: "United Kingdom", code: "GB", flag: "🇬🇧",
     gdp: 3340000000000, gdpFormatted: "$3.34T",
+    gdpGrowth: 1.1,
     perCapita: 49462, perCapitaFormatted: "$49,462",
     population: 67596281, populationFormatted: "67.6M",
-    region: "Europe", lat: 55.3781, lng: -3.4360,
-    gdpGrowth: 1.1, inflation: 2.5, unemployment: 4.5, fiscalDeficit: -4.5,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 55.3781, lng: -3.4360,
+    inflation: 2.5, unemployment: 4.5, fiscalDeficit: -4.5,
+    governmentDebt: 100.0, currentAccount: -3.5, interestRate: 5.25,
+    exports: 800, imports: 830, tradeBalance: -30, hdi: 0.940,
     gdpHistory: [
       { year: 2010, value: 2477118000000 }, { year: 2011, value: 2635577000000 },
       { year: 2012, value: 2706026000000 }, { year: 2013, value: 2732175000000 },
@@ -137,10 +166,14 @@ export const countries: Country[] = [
   {
     id: "fra", name: "France", code: "FR", flag: "🇫🇷",
     gdp: 3130000000000, gdpFormatted: "$3.13T",
+    gdpGrowth: 1.1,
     perCapita: 45853, perCapitaFormatted: "$45,853",
     population: 68170228, populationFormatted: "68.2M",
-    region: "Europe", lat: 46.2276, lng: 2.2137,
-    gdpGrowth: 1.1, inflation: 2.3, unemployment: 7.3, fiscalDeficit: -5.5,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 46.2276, lng: 2.2137,
+    inflation: 2.3, unemployment: 7.3, fiscalDeficit: -5.5,
+    governmentDebt: 110.0, currentAccount: -1.5, interestRate: 4.5,
+    exports: 720, imports: 780, tradeBalance: -60, hdi: 0.910,
     gdpHistory: [
       { year: 2010, value: 2646950000000 }, { year: 2011, value: 2861435000000 },
       { year: 2012, value: 2683831000000 }, { year: 2013, value: 2811122000000 },
@@ -155,10 +188,14 @@ export const countries: Country[] = [
   {
     id: "bra", name: "Brazil", code: "BR", flag: "🇧🇷",
     gdp: 2330000000000, gdpFormatted: "$2.33T",
+    gdpGrowth: 3.0,
     perCapita: 10842, perCapitaFormatted: "$10,842",
     population: 215313498, populationFormatted: "215.3M",
-    region: "South America", lat: -14.2350, lng: -51.9253,
-    gdpGrowth: 3.0, inflation: 4.8, unemployment: 7.5, fiscalDeficit: -6.1,
+    region: "South America", subRegion: "South America", incomeGroup: "Upper-Middle",
+    lat: -14.2350, lng: -51.9253,
+    inflation: 4.8, unemployment: 7.5, fiscalDeficit: -6.1,
+    governmentDebt: 88.0, currentAccount: -1.8, interestRate: 10.75,
+    exports: 340, imports: 250, tradeBalance: 90, hdi: 0.760,
     gdpHistory: [
       { year: 2010, value: 2208872000000 }, { year: 2011, value: 2614027000000 },
       { year: 2012, value: 2460819000000 }, { year: 2013, value: 2472807000000 },
@@ -173,10 +210,14 @@ export const countries: Country[] = [
   {
     id: "ita", name: "Italy", code: "IT", flag: "🇮🇹",
     gdp: 2330000000000, gdpFormatted: "$2.33T",
+    gdpGrowth: 0.7,
     perCapita: 39620, perCapitaFormatted: "$39,620",
     population: 58761146, populationFormatted: "58.8M",
-    region: "Europe", lat: 41.8719, lng: 12.5674,
-    gdpGrowth: 0.7, inflation: 1.0, unemployment: 6.7, fiscalDeficit: -7.4,
+    region: "Europe", subRegion: "Southern Europe", incomeGroup: "High",
+    lat: 41.8719, lng: 12.5674,
+    inflation: 1.0, unemployment: 6.7, fiscalDeficit: -7.4,
+    governmentDebt: 137.0, currentAccount: 0.5, interestRate: 4.5,
+    exports: 640, imports: 580, tradeBalance: 60, hdi: 0.895,
     gdpHistory: [
       { year: 2010, value: 2133065000000 }, { year: 2011, value: 2277839000000 },
       { year: 2012, value: 2071413000000 }, { year: 2013, value: 2141951000000 },
@@ -191,10 +232,14 @@ export const countries: Country[] = [
   {
     id: "can", name: "Canada", code: "CA", flag: "🇨🇦",
     gdp: 2240000000000, gdpFormatted: "$2.24T",
+    gdpGrowth: 1.3,
     perCapita: 55884, perCapitaFormatted: "$55,884",
     population: 40097761, populationFormatted: "40.1M",
-    region: "North America", lat: 56.1304, lng: -106.3468,
-    gdpGrowth: 1.3, inflation: 2.4, unemployment: 6.3, fiscalDeficit: -1.3,
+    region: "North America", subRegion: "Northern America", incomeGroup: "High",
+    lat: 56.1304, lng: -106.3468,
+    inflation: 2.4, unemployment: 6.3, fiscalDeficit: -1.3,
+    governmentDebt: 106.0, currentAccount: -2.0, interestRate: 5.0,
+    exports: 560, imports: 580, tradeBalance: -20, hdi: 0.935,
     gdpHistory: [
       { year: 2010, value: 1613456000000 }, { year: 2011, value: 1788670000000 },
       { year: 2012, value: 1824268000000 }, { year: 2013, value: 1846597000000 },
@@ -209,10 +254,14 @@ export const countries: Country[] = [
   {
     id: "kor", name: "South Korea", code: "KR", flag: "🇰🇷",
     gdp: 1760000000000, gdpFormatted: "$1.76T",
+    gdpGrowth: 2.3,
     perCapita: 34165, perCapitaFormatted: "$34,165",
     population: 51523000, populationFormatted: "51.5M",
-    region: "Asia", lat: 35.9078, lng: 127.7669,
-    gdpGrowth: 2.3, inflation: 2.3, unemployment: 2.6, fiscalDeficit: -2.0,
+    region: "Asia", subRegion: "Eastern Asia", incomeGroup: "High",
+    lat: 35.9078, lng: 127.7669,
+    inflation: 2.3, unemployment: 2.6, fiscalDeficit: -2.0,
+    governmentDebt: 54.0, currentAccount: 2.3, interestRate: 3.5,
+    exports: 636, imports: 610, tradeBalance: 26, hdi: 0.929,
     gdpHistory: [
       { year: 2010, value: 1094500000000 }, { year: 2011, value: 1253223000000 },
       { year: 2012, value: 1278428000000 }, { year: 2013, value: 1305604000000 },
@@ -227,10 +276,14 @@ export const countries: Country[] = [
   {
     id: "aus", name: "Australia", code: "AU", flag: "🇦🇺",
     gdp: 1770000000000, gdpFormatted: "$1.77T",
+    gdpGrowth: 1.5,
     perCapita: 67116, perCapitaFormatted: "$67,116",
     population: 26439111, populationFormatted: "26.4M",
-    region: "Oceania", lat: -25.2744, lng: 133.7751,
-    gdpGrowth: 1.5, inflation: 3.8, unemployment: 3.9, fiscalDeficit: -1.1,
+    region: "Oceania", subRegion: "Australia and NZ", incomeGroup: "High",
+    lat: -25.2744, lng: 133.7751,
+    inflation: 3.8, unemployment: 3.9, fiscalDeficit: -1.1,
+    governmentDebt: 50.0, currentAccount: 1.8, interestRate: 4.35,
+    exports: 410, imports: 330, tradeBalance: 80, hdi: 0.946,
     gdpHistory: [
       { year: 2010, value: 1142251000000 }, { year: 2011, value: 1392683000000 },
       { year: 2012, value: 1542158000000 }, { year: 2013, value: 1566554000000 },
@@ -245,10 +298,14 @@ export const countries: Country[] = [
   {
     id: "mex", name: "Mexico", code: "MX", flag: "🇲🇽",
     gdp: 1790000000000, gdpFormatted: "$1.79T",
+    gdpGrowth: 1.5,
     perCapita: 13696, perCapitaFormatted: "$13,696",
     population: 130861007, populationFormatted: "130.9M",
-    region: "North America", lat: 23.6345, lng: -102.5528,
-    gdpGrowth: 1.5, inflation: 4.7, unemployment: 2.8, fiscalDeficit: -5.9,
+    region: "North America", subRegion: "Central America", incomeGroup: "Upper-Middle",
+    lat: 23.6345, lng: -102.5528,
+    inflation: 4.7, unemployment: 2.8, fiscalDeficit: -5.9,
+    governmentDebt: 51.0, currentAccount: -1.1, interestRate: 11.25,
+    exports: 593, imports: 570, tradeBalance: 23, hdi: 0.781,
     gdpHistory: [
       { year: 2010, value: 1057801000000 }, { year: 2011, value: 1182442000000 },
       { year: 2012, value: 1201087000000 }, { year: 2013, value: 1272420000000 },
@@ -263,10 +320,14 @@ export const countries: Country[] = [
   {
     id: "esp", name: "Spain", code: "ES", flag: "🇪🇸",
     gdp: 1580000000000, gdpFormatted: "$1.58T",
+    gdpGrowth: 2.9,
     perCapita: 33090, perCapitaFormatted: "$33,090",
     population: 47780000, populationFormatted: "47.8M",
-    region: "Europe", lat: 40.4637, lng: -3.7492,
-    gdpGrowth: 2.9, inflation: 3.4, unemployment: 11.6, fiscalDeficit: -3.3,
+    region: "Europe", subRegion: "Southern Europe", incomeGroup: "High",
+    lat: 40.4637, lng: -3.7492,
+    inflation: 3.4, unemployment: 11.6, fiscalDeficit: -3.3,
+    governmentDebt: 107.0, currentAccount: 2.6, interestRate: 4.5,
+    exports: 440, imports: 440, tradeBalance: 0, hdi: 0.905,
     gdpHistory: [
       { year: 2010, value: 1431591000000 }, { year: 2011, value: 1490694000000 },
       { year: 2012, value: 1342289000000 }, { year: 2013, value: 1358686000000 },
@@ -281,10 +342,14 @@ export const countries: Country[] = [
   {
     id: "idn", name: "Indonesia", code: "ID", flag: "🇮🇩",
     gdp: 1470000000000, gdpFormatted: "$1.47T",
+    gdpGrowth: 5.0,
     perCapita: 5260, perCapitaFormatted: "$5,260",
     population: 277534122, populationFormatted: "277.5M",
-    region: "Asia", lat: -0.7893, lng: 113.9213,
-    gdpGrowth: 5.0, inflation: 2.8, unemployment: 5.2, fiscalDeficit: -2.7,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "Upper-Middle",
+    lat: -0.7893, lng: 113.9213,
+    inflation: 2.8, unemployment: 5.2, fiscalDeficit: -2.7,
+    governmentDebt: 39.0, currentAccount: -0.5, interestRate: 6.0,
+    exports: 258, imports: 222, tradeBalance: 36, hdi: 0.713,
     gdpHistory: [
       { year: 2010, value: 755094000000 }, { year: 2011, value: 892969000000 },
       { year: 2012, value: 917869000000 }, { year: 2013, value: 912524000000 },
@@ -299,10 +364,14 @@ export const countries: Country[] = [
   {
     id: "tur", name: "Turkey", code: "TR", flag: "🇹🇷",
     gdp: 1340000000000, gdpFormatted: "$1.34T",
+    gdpGrowth: 3.2,
     perCapita: 15528, perCapitaFormatted: "$15,528",
     population: 85341241, populationFormatted: "85.3M",
-    region: "Europe", lat: 38.9637, lng: 35.2433,
-    gdpGrowth: 3.2, inflation: 58.5, unemployment: 8.7, fiscalDeficit: -5.4,
+    region: "Europe", subRegion: "Western Asia", incomeGroup: "Upper-Middle",
+    lat: 38.9637, lng: 35.2433,
+    inflation: 58.5, unemployment: 8.7, fiscalDeficit: -5.4,
+    governmentDebt: 30.0, currentAccount: -4.2, interestRate: 40.0,
+    exports: 255, imports: 340, tradeBalance: -85, hdi: 0.838,
     gdpHistory: [
       { year: 2010, value: 771876000000 }, { year: 2011, value: 834974000000 },
       { year: 2012, value: 873743000000 }, { year: 2013, value: 950580000000 },
@@ -317,10 +386,14 @@ export const countries: Country[] = [
   {
     id: "sau", name: "Saudi Arabia", code: "SA", flag: "🇸🇦",
     gdp: 1100000000000, gdpFormatted: "$1.10T",
+    gdpGrowth: 1.5,
     perCapita: 28919, perCapitaFormatted: "$28,919",
     population: 36408820, populationFormatted: "36.4M",
-    region: "Middle East", lat: 23.8859, lng: 45.0792,
-    gdpGrowth: 1.5, inflation: 1.9, unemployment: 4.0, fiscalDeficit: -2.7,
+    region: "Middle East", subRegion: "Western Asia", incomeGroup: "High",
+    lat: 23.8859, lng: 45.0792,
+    inflation: 1.9, unemployment: 4.0, fiscalDeficit: -2.7,
+    governmentDebt: 24.0, currentAccount: 4.2, interestRate: 6.0,
+    exports: 360, imports: 190, tradeBalance: 170, hdi: 0.875,
     gdpHistory: [
       { year: 2010, value: 528210000000 }, { year: 2011, value: 671132000000 },
       { year: 2012, value: 735974000000 }, { year: 2013, value: 745618000000 },
@@ -335,10 +408,14 @@ export const countries: Country[] = [
   {
     id: "nld", name: "Netherlands", code: "NL", flag: "🇳🇱",
     gdp: 1140000000000, gdpFormatted: "$1.14T",
+    gdpGrowth: 0.9,
     perCapita: 64765, perCapitaFormatted: "$64,765",
     population: 17890000, populationFormatted: "17.9M",
-    region: "Europe", lat: 52.1326, lng: 5.2913,
-    gdpGrowth: 0.9, inflation: 2.7, unemployment: 3.7, fiscalDeficit: -0.5,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 52.1326, lng: 5.2913,
+    inflation: 2.7, unemployment: 3.7, fiscalDeficit: -0.5,
+    governmentDebt: 49.0, currentAccount: 9.0, interestRate: 4.5,
+    exports: 1020, imports: 890, tradeBalance: 130, hdi: 0.946,
     gdpHistory: [
       { year: 2010, value: 836390000000 }, { year: 2011, value: 893819000000 },
       { year: 2012, value: 833455000000 }, { year: 2013, value: 853537000000 },
@@ -353,10 +430,14 @@ export const countries: Country[] = [
   {
     id: "che", name: "Switzerland", code: "CH", flag: "🇨🇭",
     gdp: 942000000000, gdpFormatted: "$942.0B",
+    gdpGrowth: 1.3,
     perCapita: 105669, perCapitaFormatted: "$105,669",
     population: 8920000, populationFormatted: "8.9M",
-    region: "Europe", lat: 46.8182, lng: 8.2275,
-    gdpGrowth: 1.3, inflation: 1.1, unemployment: 2.5, fiscalDeficit: 0.3,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 46.8182, lng: 8.2275,
+    inflation: 1.1, unemployment: 2.5, fiscalDeficit: 0.3,
+    governmentDebt: 38.0, currentAccount: 7.0, interestRate: 1.5,
+    exports: 430, imports: 330, tradeBalance: 100, hdi: 0.962,
     gdpHistory: [
       { year: 2010, value: 592457000000 }, { year: 2011, value: 692457000000 },
       { year: 2012, value: 667935000000 }, { year: 2013, value: 685434000000 },
@@ -371,10 +452,14 @@ export const countries: Country[] = [
   {
     id: "pol", name: "Poland", code: "PL", flag: "🇵🇱",
     gdp: 809000000000, gdpFormatted: "$809.0B",
+    gdpGrowth: 2.9,
     perCapita: 21469, perCapitaFormatted: "$21,469",
     population: 37677000, populationFormatted: "37.7M",
-    region: "Europe", lat: 51.9194, lng: 19.1451,
-    gdpGrowth: 2.9, inflation: 3.6, unemployment: 3.1, fiscalDeficit: -5.7,
+    region: "Europe", subRegion: "Eastern Europe", incomeGroup: "High",
+    lat: 51.9194, lng: 19.1451,
+    inflation: 3.6, unemployment: 3.1, fiscalDeficit: -5.7,
+    governmentDebt: 50.0, currentAccount: -1.5, interestRate: 5.75,
+    exports: 390, imports: 380, tradeBalance: 10, hdi: 0.876,
     gdpHistory: [
       { year: 2010, value: 479254000000 }, { year: 2011, value: 527969000000 },
       { year: 2012, value: 500270000000 }, { year: 2013, value: 524000000000 },
@@ -389,10 +474,14 @@ export const countries: Country[] = [
   {
     id: "bel", name: "Belgium", code: "BE", flag: "🇧🇪",
     gdp: 649000000000, gdpFormatted: "$649.0B",
+    gdpGrowth: 1.4,
     perCapita: 55000, perCapitaFormatted: "$55,000",
     population: 11686140, populationFormatted: "11.7M",
-    region: "Europe", lat: 50.5039, lng: 4.4699,
-    gdpGrowth: 1.4, inflation: 4.4, unemployment: 5.6, fiscalDeficit: -4.4,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 50.5039, lng: 4.4699,
+    inflation: 4.4, unemployment: 5.6, fiscalDeficit: -4.4,
+    governmentDebt: 105.0, currentAccount: -1.0, interestRate: 4.5,
+    exports: 530, imports: 510, tradeBalance: 20, hdi: 0.937,
     gdpHistory: [
       { year: 2010, value: 484067000000 }, { year: 2011, value: 527368000000 },
       { year: 2012, value: 494744000000 }, { year: 2013, value: 521028000000 },
@@ -407,10 +496,14 @@ export const countries: Country[] = [
   {
     id: "swe", name: "Sweden", code: "SE", flag: "🇸🇪",
     gdp: 597000000000, gdpFormatted: "$597.0B",
+    gdpGrowth: 0.5,
     perCapita: 55827, perCapitaFormatted: "$55,827",
     population: 10551707, populationFormatted: "10.6M",
-    region: "Europe", lat: 60.1282, lng: 18.6435,
-    gdpGrowth: 0.5, inflation: 2.3, unemployment: 8.5, fiscalDeficit: -1.5,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 60.1282, lng: 18.6435,
+    inflation: 2.3, unemployment: 8.5, fiscalDeficit: -1.5,
+    governmentDebt: 31.0, currentAccount: 4.5, interestRate: 4.0,
+    exports: 260, imports: 260, tradeBalance: 0, hdi: 0.952,
     gdpHistory: [
       { year: 2010, value: 488376000000 }, { year: 2011, value: 563613000000 },
       { year: 2012, value: 552499000000 }, { year: 2013, value: 578240000000 },
@@ -425,10 +518,14 @@ export const countries: Country[] = [
   {
     id: "nor", name: "Norway", code: "NO", flag: "🇳🇴",
     gdp: 592000000000, gdpFormatted: "$592.0B",
+    gdpGrowth: 2.1,
     perCapita: 108068, perCapitaFormatted: "$108,068",
     population: 5470000, populationFormatted: "5.5M",
-    region: "Europe", lat: 60.4720, lng: 8.4689,
-    gdpGrowth: 2.1, inflation: 3.2, unemployment: 3.8, fiscalDeficit: 18.5,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 60.4720, lng: 8.4689,
+    inflation: 3.2, unemployment: 3.8, fiscalDeficit: 18.5,
+    governmentDebt: 38.0, currentAccount: 22.0, interestRate: 4.5,
+    exports: 240, imports: 120, tradeBalance: 120, hdi: 0.966,
     gdpHistory: [
       { year: 2010, value: 428291000000 }, { year: 2011, value: 498245000000 },
       { year: 2012, value: 509956000000 }, { year: 2013, value: 522757000000 },
@@ -443,10 +540,14 @@ export const countries: Country[] = [
   {
     id: "irl", name: "Ireland", code: "IE", flag: "🇮🇪",
     gdp: 550000000000, gdpFormatted: "$550.0B",
+    gdpGrowth: 1.2,
     perCapita: 105392, perCapitaFormatted: "$105,392",
     population: 5194336, populationFormatted: "5.2M",
-    region: "Europe", lat: 53.1424, lng: -7.6921,
-    gdpGrowth: 1.2, inflation: 1.6, unemployment: 4.5, fiscalDeficit: 1.5,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 53.1424, lng: -7.6921,
+    inflation: 1.6, unemployment: 4.5, fiscalDeficit: 1.5,
+    governmentDebt: 43.0, currentAccount: 11.5, interestRate: 4.5,
+    exports: 660, imports: 540, tradeBalance: 120, hdi: 0.945,
     gdpHistory: [
       { year: 2010, value: 222021000000 }, { year: 2011, value: 237232000000 },
       { year: 2012, value: 222096000000 }, { year: 2013, value: 227876000000 },
@@ -461,10 +562,14 @@ export const countries: Country[] = [
   {
     id: "are", name: "United Arab Emirates", code: "AE", flag: "🇦🇪",
     gdp: 530000000000, gdpFormatted: "$530.0B",
+    gdpGrowth: 4.0,
     perCapita: 55420, perCapitaFormatted: "$55,420",
     population: 9570000, populationFormatted: "9.6M",
-    region: "Middle East", lat: 23.4241, lng: 53.8478,
-    gdpGrowth: 4.0, inflation: 2.3, unemployment: 2.7, fiscalDeficit: 4.3,
+    region: "Middle East", subRegion: "Western Asia", incomeGroup: "High",
+    lat: 23.4241, lng: 53.8478,
+    inflation: 2.3, unemployment: 2.7, fiscalDeficit: 4.3,
+    governmentDebt: 33.0, currentAccount: 8.5, interestRate: 5.4,
+    exports: 410, imports: 280, tradeBalance: 130, hdi: 0.911,
     gdpHistory: [
       { year: 2010, value: 289785000000 }, { year: 2011, value: 348633000000 },
       { year: 2012, value: 374308000000 }, { year: 2013, value: 395297000000 },
@@ -479,10 +584,14 @@ export const countries: Country[] = [
   {
     id: "sgp", name: "Singapore", code: "SG", flag: "🇸🇬",
     gdp: 501000000000, gdpFormatted: "$501.0B",
+    gdpGrowth: 2.1,
     perCapita: 87884, perCapitaFormatted: "$87,884",
     population: 5917600, populationFormatted: "5.9M",
-    region: "Asia", lat: 1.3521, lng: 103.8198,
-    gdpGrowth: 2.1, inflation: 2.4, unemployment: 2.1, fiscalDeficit: 1.0,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "High",
+    lat: 1.3521, lng: 103.8198,
+    inflation: 2.4, unemployment: 2.1, fiscalDeficit: 1.0,
+    governmentDebt: 130.0, currentAccount: 17.0, interestRate: 3.7,
+    exports: 470, imports: 380, tradeBalance: 90, hdi: 0.939,
     gdpHistory: [
       { year: 2010, value: 239824000000 }, { year: 2011, value: 279018000000 },
       { year: 2012, value: 295026000000 }, { year: 2013, value: 307346000000 },
@@ -497,10 +606,14 @@ export const countries: Country[] = [
   {
     id: "arg", name: "Argentina", code: "AR", flag: "🇦🇷",
     gdp: 640000000000, gdpFormatted: "$640.0B",
+    gdpGrowth: -2.8,
     perCapita: 13542, perCapitaFormatted: "$13,542",
     population: 46654581, populationFormatted: "46.7M",
-    region: "South America", lat: -38.4161, lng: -63.6167,
-    gdpGrowth: -2.8, inflation: 289.4, unemployment: 6.9, fiscalDeficit: -2.9,
+    region: "South America", subRegion: "South America", incomeGroup: "Upper-Middle",
+    lat: -38.4161, lng: -63.6167,
+    inflation: 289.4, unemployment: 6.9, fiscalDeficit: -2.9,
+    governmentDebt: 90.0, currentAccount: -2.0, interestRate: 100.0,
+    exports: 70, imports: 65, tradeBalance: 5, hdi: 0.842,
     gdpHistory: [
       { year: 2010, value: 423627000000 }, { year: 2011, value: 531937000000 },
       { year: 2012, value: 545991000000 }, { year: 2013, value: 552365000000 },
@@ -515,10 +628,14 @@ export const countries: Country[] = [
   {
     id: "nga", name: "Nigeria", code: "NG", flag: "🇳🇬",
     gdp: 361000000000, gdpFormatted: "$361.0B",
+    gdpGrowth: 3.3,
     perCapita: 1601, perCapitaFormatted: "$1,601",
     population: 223804632, populationFormatted: "223.8M",
-    region: "Africa", lat: 9.0820, lng: 8.6753,
-    gdpGrowth: 3.3, inflation: 32.7, unemployment: 4.3, fiscalDeficit: -5.4,
+    region: "Africa", subRegion: "Western Africa", incomeGroup: "Low",
+    lat: 9.0820, lng: 8.6753,
+    inflation: 32.7, unemployment: 4.3, fiscalDeficit: -5.4,
+    governmentDebt: 38.0, currentAccount: -0.1, interestRate: 18.75,
+    exports: 50, imports: 55, tradeBalance: -5, hdi: 0.548,
     gdpHistory: [
       { year: 2010, value: 369062000000 }, { year: 2011, value: 413974000000 },
       { year: 2012, value: 459618000000 }, { year: 2013, value: 514965000000 },
@@ -533,10 +650,14 @@ export const countries: Country[] = [
   {
     id: "zaf", name: "South Africa", code: "ZA", flag: "🇿🇦",
     gdp: 373000000000, gdpFormatted: "$373.0B",
+    gdpGrowth: 1.0,
     perCapita: 6161, perCapitaFormatted: "$6,161",
     population: 60414495, populationFormatted: "60.4M",
-    region: "Africa", lat: -30.5595, lng: 22.9375,
-    gdpGrowth: 1.0, inflation: 4.7, unemployment: 33.0, fiscalDeficit: -5.3,
+    region: "Africa", subRegion: "Southern Africa", incomeGroup: "Upper-Middle",
+    lat: -30.5595, lng: 22.9375,
+    inflation: 4.7, unemployment: 33.0, fiscalDeficit: -5.3,
+    governmentDebt: 73.0, currentAccount: -1.5, interestRate: 8.25,
+    exports: 120, imports: 105, tradeBalance: 15, hdi: 0.713,
     gdpHistory: [
       { year: 2010, value: 363674000000 }, { year: 2011, value: 416418000000 },
       { year: 2012, value: 396372000000 }, { year: 2013, value: 366057000000 },
@@ -548,14 +669,17 @@ export const countries: Country[] = [
       { year: 2024, value: 373000000000 },
     ],
   },
-  // ── Europe ───────────────────────────────────────────────────────────────
   {
     id: "aut", name: "Austria", code: "AT", flag: "🇦🇹",
     gdp: 526000000000, gdpFormatted: "$526.0B",
+    gdpGrowth: 0.3,
     perCapita: 58110, perCapitaFormatted: "$58,110",
     population: 9132000, populationFormatted: "9.1M",
-    region: "Europe", lat: 47.5162, lng: 14.5501,
-    gdpGrowth: 0.3, inflation: 3.4, unemployment: 5.2, fiscalDeficit: -2.9,
+    region: "Europe", subRegion: "Western Europe", incomeGroup: "High",
+    lat: 47.5162, lng: 14.5501,
+    inflation: 3.4, unemployment: 5.2, fiscalDeficit: -2.9,
+    governmentDebt: 78.0, currentAccount: 1.5, interestRate: 4.5,
+    exports: 240, imports: 240, tradeBalance: 0, hdi: 0.916,
     gdpHistory: [
       { year: 2010, value: 390100000000 }, { year: 2011, value: 430699000000 },
       { year: 2012, value: 407024000000 }, { year: 2013, value: 430124000000 },
@@ -570,10 +694,14 @@ export const countries: Country[] = [
   {
     id: "dnk", name: "Denmark", code: "DK", flag: "🇩🇰",
     gdp: 420000000000, gdpFormatted: "$420.0B",
+    gdpGrowth: 1.8,
     perCapita: 71220, perCapitaFormatted: "$71,220",
     population: 5932654, populationFormatted: "5.9M",
-    region: "Europe", lat: 56.2639, lng: 9.5018,
-    gdpGrowth: 1.8, inflation: 2.0, unemployment: 5.1, fiscalDeficit: 2.4,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 56.2639, lng: 9.5018,
+    inflation: 2.0, unemployment: 5.1, fiscalDeficit: 2.4,
+    governmentDebt: 30.0, currentAccount: 10.0, interestRate: 3.85,
+    exports: 220, imports: 180, tradeBalance: 40, hdi: 0.952,
     gdpHistory: [
       { year: 2010, value: 320000000000 }, { year: 2011, value: 342680000000 },
       { year: 2012, value: 325126000000 }, { year: 2013, value: 342364000000 },
@@ -588,10 +716,14 @@ export const countries: Country[] = [
   {
     id: "fin", name: "Finland", code: "FI", flag: "🇫🇮",
     gdp: 305000000000, gdpFormatted: "$305.0B",
+    gdpGrowth: -0.5,
     perCapita: 54882, perCapitaFormatted: "$54,882",
     population: 5563000, populationFormatted: "5.6M",
-    region: "Europe", lat: 61.9241, lng: 25.7482,
-    gdpGrowth: -0.5, inflation: 1.5, unemployment: 7.5, fiscalDeficit: -3.5,
+    region: "Europe", subRegion: "Northern Europe", incomeGroup: "High",
+    lat: 61.9241, lng: 25.7482,
+    inflation: 1.5, unemployment: 7.5, fiscalDeficit: -3.5,
+    governmentDebt: 74.0, currentAccount: -1.4, interestRate: 4.5,
+    exports: 115, imports: 115, tradeBalance: 0, hdi: 0.940,
     gdpHistory: [
       { year: 2010, value: 247001000000 }, { year: 2011, value: 274115000000 },
       { year: 2012, value: 256282000000 }, { year: 2013, value: 270905000000 },
@@ -606,10 +738,14 @@ export const countries: Country[] = [
   {
     id: "prt", name: "Portugal", code: "PT", flag: "🇵🇹",
     gdp: 290000000000, gdpFormatted: "$290.0B",
+    gdpGrowth: 1.7,
     perCapita: 27840, perCapitaFormatted: "$27,840",
     population: 10400000, populationFormatted: "10.4M",
-    region: "Europe", lat: 39.3999, lng: -8.2245,
-    gdpGrowth: 1.7, inflation: 2.3, unemployment: 6.4, fiscalDeficit: -0.4,
+    region: "Europe", subRegion: "Southern Europe", incomeGroup: "High",
+    lat: 39.3999, lng: -8.2245,
+    inflation: 2.3, unemployment: 6.4, fiscalDeficit: -0.4,
+    governmentDebt: 99.0, currentAccount: 1.5, interestRate: 4.5,
+    exports: 120, imports: 130, tradeBalance: -10, hdi: 0.866,
     gdpHistory: [
       { year: 2010, value: 237458000000 }, { year: 2011, value: 237234000000 },
       { year: 2012, value: 216363000000 }, { year: 2013, value: 226032000000 },
@@ -624,10 +760,14 @@ export const countries: Country[] = [
   {
     id: "grc", name: "Greece", code: "GR", flag: "🇬🇷",
     gdp: 246000000000, gdpFormatted: "$246.0B",
+    gdpGrowth: 2.3,
     perCapita: 23100, perCapitaFormatted: "$23,100",
     population: 10679835, populationFormatted: "10.7M",
-    region: "Europe", lat: 39.0742, lng: 21.8243,
-    gdpGrowth: 2.3, inflation: 2.9, unemployment: 10.6, fiscalDeficit: -1.1,
+    region: "Europe", subRegion: "Southern Europe", incomeGroup: "High",
+    lat: 39.0742, lng: 21.8243,
+    inflation: 2.9, unemployment: 10.6, fiscalDeficit: -1.1,
+    governmentDebt: 161.0, currentAccount: -6.5, interestRate: 4.5,
+    exports: 55, imports: 80, tradeBalance: -25, hdi: 0.893,
     gdpHistory: [
       { year: 2010, value: 299361000000 }, { year: 2011, value: 288554000000 },
       { year: 2012, value: 246373000000 }, { year: 2013, value: 240045000000 },
@@ -642,10 +782,14 @@ export const countries: Country[] = [
   {
     id: "cze", name: "Czech Republic", code: "CZ", flag: "🇨🇿",
     gdp: 340000000000, gdpFormatted: "$340.0B",
+    gdpGrowth: 1.0,
     perCapita: 31840, perCapitaFormatted: "$31,840",
     population: 10900000, populationFormatted: "10.9M",
-    region: "Europe", lat: 49.8175, lng: 15.4730,
-    gdpGrowth: 1.0, inflation: 2.6, unemployment: 2.7, fiscalDeficit: -2.4,
+    region: "Europe", subRegion: "Eastern Europe", incomeGroup: "High",
+    lat: 49.8175, lng: 15.4730,
+    inflation: 2.6, unemployment: 2.7, fiscalDeficit: -2.4,
+    governmentDebt: 44.0, currentAccount: 0.5, interestRate: 5.75,
+    exports: 210, imports: 200, tradeBalance: 10, hdi: 0.895,
     gdpHistory: [
       { year: 2010, value: 209060000000 }, { year: 2011, value: 228387000000 },
       { year: 2012, value: 208802000000 }, { year: 2013, value: 209071000000 },
@@ -660,10 +804,14 @@ export const countries: Country[] = [
   {
     id: "rou", name: "Romania", code: "RO", flag: "🇷🇴",
     gdp: 352000000000, gdpFormatted: "$352.0B",
+    gdpGrowth: 2.8,
     perCapita: 18380, perCapitaFormatted: "$18,380",
     population: 19000000, populationFormatted: "19.0M",
-    region: "Europe", lat: 45.9432, lng: 24.9668,
-    gdpGrowth: 2.8, inflation: 5.9, unemployment: 5.4, fiscalDeficit: -8.6,
+    region: "Europe", subRegion: "Eastern Europe", incomeGroup: "Upper-Middle",
+    lat: 45.9432, lng: 24.9668,
+    inflation: 5.9, unemployment: 5.4, fiscalDeficit: -8.6,
+    governmentDebt: 50.0, currentAccount: -7.0, interestRate: 7.0,
+    exports: 110, imports: 130, tradeBalance: -20, hdi: 0.821,
     gdpHistory: [
       { year: 2010, value: 166011000000 }, { year: 2011, value: 185384000000 },
       { year: 2012, value: 170038000000 }, { year: 2013, value: 189999000000 },
@@ -675,14 +823,17 @@ export const countries: Country[] = [
       { year: 2024, value: 352000000000 },
     ],
   },
-  // ── Asia ─────────────────────────────────────────────────────────────────
   {
     id: "twn", name: "Taiwan", code: "TW", flag: "🇹🇼",
     gdp: 756000000000, gdpFormatted: "$756.0B",
+    gdpGrowth: 3.1,
     perCapita: 32440, perCapitaFormatted: "$32,440",
     population: 23374000, populationFormatted: "23.4M",
-    region: "Asia", lat: 23.6978, lng: 120.9605,
-    gdpGrowth: 3.1, inflation: 2.2, unemployment: 3.4, fiscalDeficit: -1.0,
+    region: "Asia", subRegion: "Eastern Asia", incomeGroup: "High",
+    lat: 23.6978, lng: 120.9605,
+    inflation: 2.2, unemployment: 3.4, fiscalDeficit: -1.0,
+    governmentDebt: 27.0, currentAccount: 13.0, interestRate: 2.0,
+    exports: 380, imports: 280, tradeBalance: 100, hdi: 0.916,
     gdpHistory: [
       { year: 2010, value: 446105000000 }, { year: 2011, value: 489243000000 },
       { year: 2012, value: 495845000000 }, { year: 2013, value: 511614000000 },
@@ -697,10 +848,14 @@ export const countries: Country[] = [
   {
     id: "tha", name: "Thailand", code: "TH", flag: "🇹🇭",
     gdp: 574000000000, gdpFormatted: "$574.0B",
+    gdpGrowth: 2.6,
     perCapita: 8128, perCapitaFormatted: "$8,128",
     population: 71600000, populationFormatted: "71.6M",
-    region: "Asia", lat: 15.8700, lng: 100.9925,
-    gdpGrowth: 2.6, inflation: 1.0, unemployment: 1.0, fiscalDeficit: -3.5,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "Upper-Middle",
+    lat: 15.8700, lng: 100.9925,
+    inflation: 1.0, unemployment: 1.0, fiscalDeficit: -3.5,
+    governmentDebt: 62.0, currentAccount: 1.0, interestRate: 2.5,
+    exports: 290, imports: 270, tradeBalance: 20, hdi: 0.803,
     gdpHistory: [
       { year: 2010, value: 341105000000 }, { year: 2011, value: 370820000000 },
       { year: 2012, value: 406938000000 }, { year: 2013, value: 421388000000 },
@@ -715,10 +870,14 @@ export const countries: Country[] = [
   {
     id: "mys", name: "Malaysia", code: "MY", flag: "🇲🇾",
     gdp: 430000000000, gdpFormatted: "$430.0B",
+    gdpGrowth: 4.3,
     perCapita: 12800, perCapitaFormatted: "$12,800",
     population: 33600000, populationFormatted: "33.6M",
-    region: "Asia", lat: 4.2105, lng: 101.9758,
-    gdpGrowth: 4.3, inflation: 1.8, unemployment: 3.3, fiscalDeficit: -4.3,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "Upper-Middle",
+    lat: 4.2105, lng: 101.9758,
+    inflation: 1.8, unemployment: 3.3, fiscalDeficit: -4.3,
+    governmentDebt: 60.0, currentAccount: 3.5, interestRate: 3.0,
+    exports: 310, imports: 270, tradeBalance: 40, hdi: 0.803,
     gdpHistory: [
       { year: 2010, value: 255017000000 }, { year: 2011, value: 297949000000 },
       { year: 2012, value: 314443000000 }, { year: 2013, value: 323278000000 },
@@ -733,10 +892,14 @@ export const countries: Country[] = [
   {
     id: "phl", name: "Philippines", code: "PH", flag: "🇵🇭",
     gdp: 437000000000, gdpFormatted: "$437.0B",
+    gdpGrowth: 5.8,
     perCapita: 3820, perCapitaFormatted: "$3,820",
     population: 114200000, populationFormatted: "114.2M",
-    region: "Asia", lat: 12.8797, lng: 121.7740,
-    gdpGrowth: 5.8, inflation: 3.3, unemployment: 4.2, fiscalDeficit: -5.8,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "Lower-Middle",
+    lat: 12.8797, lng: 121.7740,
+    inflation: 3.3, unemployment: 4.2, fiscalDeficit: -5.8,
+    governmentDebt: 60.0, currentAccount: -3.0, interestRate: 6.5,
+    exports: 73, imports: 115, tradeBalance: -42, hdi: 0.710,
     gdpHistory: [
       { year: 2010, value: 199591000000 }, { year: 2011, value: 224143000000 },
       { year: 2012, value: 250182000000 }, { year: 2013, value: 271835000000 },
@@ -751,10 +914,14 @@ export const countries: Country[] = [
   {
     id: "vnm", name: "Vietnam", code: "VN", flag: "🇻🇳",
     gdp: 469000000000, gdpFormatted: "$469.0B",
+    gdpGrowth: 6.1,
     perCapita: 4720, perCapitaFormatted: "$4,720",
     population: 98186000, populationFormatted: "98.2M",
-    region: "Asia", lat: 14.0583, lng: 108.2772,
-    gdpGrowth: 6.1, inflation: 4.2, unemployment: 2.3, fiscalDeficit: -3.4,
+    region: "Asia", subRegion: "Southeast Asia", incomeGroup: "Lower-Middle",
+    lat: 14.0583, lng: 108.2772,
+    inflation: 4.2, unemployment: 2.3, fiscalDeficit: -3.4,
+    governmentDebt: 37.0, currentAccount: 3.0, interestRate: 4.5,
+    exports: 355, imports: 330, tradeBalance: 25, hdi: 0.726,
     gdpHistory: [
       { year: 2010, value: 115932000000 }, { year: 2011, value: 135539000000 },
       { year: 2012, value: 155820000000 }, { year: 2013, value: 171392000000 },
@@ -769,10 +936,14 @@ export const countries: Country[] = [
   {
     id: "pak", name: "Pakistan", code: "PK", flag: "🇵🇰",
     gdp: 374000000000, gdpFormatted: "$374.0B",
+    gdpGrowth: 2.4,
     perCapita: 1610, perCapitaFormatted: "$1,610",
     population: 231402117, populationFormatted: "231.4M",
-    region: "Asia", lat: 30.3753, lng: 69.3451,
-    gdpGrowth: 2.4, inflation: 23.4, unemployment: 8.5, fiscalDeficit: -7.7,
+    region: "Asia", subRegion: "Southern Asia", incomeGroup: "Lower-Middle",
+    lat: 30.3753, lng: 69.3451,
+    inflation: 23.4, unemployment: 8.5, fiscalDeficit: -7.7,
+    governmentDebt: 72.0, currentAccount: -4.5, interestRate: 15.0,
+    exports: 28, imports: 55, tradeBalance: -27, hdi: 0.544,
     gdpHistory: [
       { year: 2010, value: 177373000000 }, { year: 2011, value: 213686000000 },
       { year: 2012, value: 224285000000 }, { year: 2013, value: 232166000000 },
@@ -787,10 +958,14 @@ export const countries: Country[] = [
   {
     id: "bgd", name: "Bangladesh", code: "BD", flag: "🇧🇩",
     gdp: 460000000000, gdpFormatted: "$460.0B",
+    gdpGrowth: 5.7,
     perCapita: 2716, perCapitaFormatted: "$2,716",
     population: 169356251, populationFormatted: "169.4M",
-    region: "Asia", lat: 23.6850, lng: 90.3563,
-    gdpGrowth: 5.7, inflation: 9.9, unemployment: 5.0, fiscalDeficit: -5.2,
+    region: "Asia", subRegion: "Southern Asia", incomeGroup: "Lower-Middle",
+    lat: 23.6850, lng: 90.3563,
+    inflation: 9.9, unemployment: 5.0, fiscalDeficit: -5.2,
+    governmentDebt: 39.0, currentAccount: -1.0, interestRate: 8.5,
+    exports: 55, imports: 65, tradeBalance: -10, hdi: 0.661,
     gdpHistory: [
       { year: 2010, value: 115279000000 }, { year: 2011, value: 128638000000 },
       { year: 2012, value: 133356000000 }, { year: 2013, value: 149990000000 },
@@ -805,10 +980,14 @@ export const countries: Country[] = [
   {
     id: "isr", name: "Israel", code: "IL", flag: "🇮🇱",
     gdp: 509000000000, gdpFormatted: "$509.0B",
+    gdpGrowth: 1.6,
     perCapita: 52170, perCapitaFormatted: "$52,170",
     population: 9754000, populationFormatted: "9.8M",
-    region: "Middle East", lat: 31.0461, lng: 34.8516,
-    gdpGrowth: 1.6, inflation: 2.8, unemployment: 3.5, fiscalDeficit: -6.6,
+    region: "Middle East", subRegion: "Western Asia", incomeGroup: "High",
+    lat: 31.0461, lng: 34.8516,
+    inflation: 2.8, unemployment: 3.5, fiscalDeficit: -6.6,
+    governmentDebt: 62.0, currentAccount: 3.5, interestRate: 4.5,
+    exports: 145, imports: 120, tradeBalance: 25, hdi: 0.915,
     gdpHistory: [
       { year: 2010, value: 234466000000 }, { year: 2011, value: 263019000000 },
       { year: 2012, value: 256534000000 }, { year: 2013, value: 291395000000 },
@@ -820,14 +999,17 @@ export const countries: Country[] = [
       { year: 2024, value: 509000000000 },
     ],
   },
-  // ── Middle East / Africa ──────────────────────────────────────────────────
   {
     id: "egy", name: "Egypt", code: "EG", flag: "🇪🇬",
     gdp: 395000000000, gdpFormatted: "$395.0B",
+    gdpGrowth: 4.2,
     perCapita: 3591, perCapitaFormatted: "$3,591",
     population: 105914499, populationFormatted: "105.9M",
-    region: "Africa", lat: 26.8206, lng: 30.8025,
-    gdpGrowth: 4.2, inflation: 29.0, unemployment: 6.8, fiscalDeficit: -7.5,
+    region: "Africa", subRegion: "Northern Africa", incomeGroup: "Lower-Middle",
+    lat: 26.8206, lng: 30.8025,
+    inflation: 29.0, unemployment: 6.8, fiscalDeficit: -7.5,
+    governmentDebt: 95.0, currentAccount: -3.5, interestRate: 22.75,
+    exports: 48, imports: 90, tradeBalance: -42, hdi: 0.728,
     gdpHistory: [
       { year: 2010, value: 218888000000 }, { year: 2011, value: 235572000000 },
       { year: 2012, value: 262622000000 }, { year: 2013, value: 271973000000 },
@@ -842,10 +1024,14 @@ export const countries: Country[] = [
   {
     id: "eth", name: "Ethiopia", code: "ET", flag: "🇪🇹",
     gdp: 205000000000, gdpFormatted: "$205.0B",
+    gdpGrowth: 7.5,
     perCapita: 1640, perCapitaFormatted: "$1,640",
     population: 126527060, populationFormatted: "126.5M",
-    region: "Africa", lat: 9.1450, lng: 40.4897,
-    gdpGrowth: 7.5, inflation: 28.0, unemployment: 3.5, fiscalDeficit: -3.4,
+    region: "Africa", subRegion: "Eastern Africa", incomeGroup: "Low",
+    lat: 9.1450, lng: 40.4897,
+    inflation: 28.0, unemployment: 3.5, fiscalDeficit: -3.4,
+    governmentDebt: 27.0, currentAccount: -4.0, interestRate: 7.0,
+    exports: 4, imports: 15, tradeBalance: -11, hdi: 0.492,
     gdpHistory: [
       { year: 2010, value: 29674000000 }, { year: 2011, value: 31957000000 },
       { year: 2012, value: 43325000000 }, { year: 2013, value: 47634000000 },
@@ -860,10 +1046,14 @@ export const countries: Country[] = [
   {
     id: "ken", name: "Kenya", code: "KE", flag: "🇰🇪",
     gdp: 118000000000, gdpFormatted: "$118.0B",
+    gdpGrowth: 5.0,
     perCapita: 2220, perCapitaFormatted: "$2,220",
     population: 54027487, populationFormatted: "54.0M",
-    region: "Africa", lat: -0.0236, lng: 37.9062,
-    gdpGrowth: 5.0, inflation: 5.0, unemployment: 5.7, fiscalDeficit: -5.6,
+    region: "Africa", subRegion: "Eastern Africa", incomeGroup: "Lower-Middle",
+    lat: -0.0236, lng: 37.9062,
+    inflation: 5.0, unemployment: 5.7, fiscalDeficit: -5.6,
+    governmentDebt: 70.0, currentAccount: -5.0, interestRate: 13.0,
+    exports: 7, imports: 18, tradeBalance: -11, hdi: 0.601,
     gdpHistory: [
       { year: 2010, value: 40000000000 }, { year: 2011, value: 42356000000 },
       { year: 2012, value: 53249000000 }, { year: 2013, value: 55270000000 },
@@ -878,10 +1068,14 @@ export const countries: Country[] = [
   {
     id: "mar", name: "Morocco", code: "MA", flag: "🇲🇦",
     gdp: 158000000000, gdpFormatted: "$158.0B",
+    gdpGrowth: 3.1,
     perCapita: 4240, perCapitaFormatted: "$4,240",
     population: 37840044, populationFormatted: "37.8M",
-    region: "Africa", lat: 31.7917, lng: -7.0926,
-    gdpGrowth: 3.1, inflation: 1.9, unemployment: 13.0, fiscalDeficit: -4.4,
+    region: "Africa", subRegion: "Northern Africa", incomeGroup: "Lower-Middle",
+    lat: 31.7917, lng: -7.0926,
+    inflation: 1.9, unemployment: 13.0, fiscalDeficit: -4.4,
+    governmentDebt: 69.0, currentAccount: -1.0, interestRate: 3.0,
+    exports: 38, imports: 60, tradeBalance: -22, hdi: 0.698,
     gdpHistory: [
       { year: 2010, value: 90768000000 }, { year: 2011, value: 101489000000 },
       { year: 2012, value: 97530000000 }, { year: 2013, value: 107864000000 },
@@ -893,14 +1087,17 @@ export const countries: Country[] = [
       { year: 2024, value: 158000000000 },
     ],
   },
-  // ── Latin America ─────────────────────────────────────────────────────────
   {
     id: "col", name: "Colombia", code: "CO", flag: "🇨🇴",
     gdp: 363000000000, gdpFormatted: "$363.0B",
+    gdpGrowth: 1.7,
     perCapita: 6980, perCapitaFormatted: "$6,980",
     population: 52215503, populationFormatted: "52.2M",
-    region: "South America", lat: 4.5709, lng: -74.2973,
-    gdpGrowth: 1.7, inflation: 5.9, unemployment: 10.1, fiscalDeficit: -5.3,
+    region: "South America", subRegion: "South America", incomeGroup: "Upper-Middle",
+    lat: 4.5709, lng: -74.2973,
+    inflation: 5.9, unemployment: 10.1, fiscalDeficit: -5.3,
+    governmentDebt: 59.0, currentAccount: -3.0, interestRate: 11.75,
+    exports: 50, imports: 64, tradeBalance: -14, hdi: 0.758,
     gdpHistory: [
       { year: 2010, value: 287018000000 }, { year: 2011, value: 334244000000 },
       { year: 2012, value: 369788000000 }, { year: 2013, value: 380050000000 },
@@ -915,10 +1112,14 @@ export const countries: Country[] = [
   {
     id: "chl", name: "Chile", code: "CL", flag: "🇨🇱",
     gdp: 344000000000, gdpFormatted: "$344.0B",
+    gdpGrowth: 2.5,
     perCapita: 17430, perCapitaFormatted: "$17,430",
     population: 19629590, populationFormatted: "19.6M",
-    region: "South America", lat: -35.6751, lng: -71.5430,
-    gdpGrowth: 2.5, inflation: 4.4, unemployment: 8.6, fiscalDeficit: -1.9,
+    region: "South America", subRegion: "South America", incomeGroup: "High",
+    lat: -35.6751, lng: -71.5430,
+    inflation: 4.4, unemployment: 8.6, fiscalDeficit: -1.9,
+    governmentDebt: 38.0, currentAccount: -3.5, interestRate: 5.5,
+    exports: 100, imports: 90, tradeBalance: 10, hdi: 0.860,
     gdpHistory: [
       { year: 2010, value: 218491000000 }, { year: 2011, value: 251651000000 },
       { year: 2012, value: 265236000000 }, { year: 2013, value: 276765000000 },
@@ -933,10 +1134,14 @@ export const countries: Country[] = [
   {
     id: "per", name: "Peru", code: "PE", flag: "🇵🇪",
     gdp: 268000000000, gdpFormatted: "$268.0B",
+    gdpGrowth: 2.8,
     perCapita: 7840, perCapitaFormatted: "$7,840",
     population: 33359418, populationFormatted: "33.4M",
-    region: "South America", lat: -9.1900, lng: -75.0152,
-    gdpGrowth: 2.8, inflation: 2.9, unemployment: 6.4, fiscalDeficit: -3.0,
+    region: "South America", subRegion: "South America", incomeGroup: "Upper-Middle",
+    lat: -9.1900, lng: -75.0152,
+    inflation: 2.9, unemployment: 6.4, fiscalDeficit: -3.0,
+    governmentDebt: 33.0, currentAccount: -0.8, interestRate: 6.75,
+    exports: 73, imports: 55, tradeBalance: 18, hdi: 0.762,
     gdpHistory: [
       { year: 2010, value: 148639000000 }, { year: 2011, value: 176217000000 },
       { year: 2012, value: 192772000000 }, { year: 2013, value: 202298000000 },
@@ -948,14 +1153,17 @@ export const countries: Country[] = [
       { year: 2024, value: 268000000000 },
     ],
   },
-  // ── Oceania ───────────────────────────────────────────────────────────────
   {
     id: "nzl", name: "New Zealand", code: "NZ", flag: "🇳🇿",
     gdp: 245000000000, gdpFormatted: "$245.0B",
+    gdpGrowth: 0.5,
     perCapita: 46440, perCapitaFormatted: "$46,440",
     population: 5123000, populationFormatted: "5.1M",
-    region: "Oceania", lat: -40.9006, lng: 174.8860,
-    gdpGrowth: 0.5, inflation: 3.3, unemployment: 4.6, fiscalDeficit: -2.1,
+    region: "Oceania", subRegion: "Australia and NZ", incomeGroup: "High",
+    lat: -40.9006, lng: 174.8860,
+    inflation: 3.3, unemployment: 4.6, fiscalDeficit: -2.1,
+    governmentDebt: 43.0, currentAccount: -7.0, interestRate: 5.5,
+    exports: 56, imports: 60, tradeBalance: -4, hdi: 0.939,
     gdpHistory: [
       { year: 2010, value: 140427000000 }, { year: 2011, value: 163484000000 },
       { year: 2012, value: 172125000000 }, { year: 2013, value: 188008000000 },
@@ -967,6 +1175,101 @@ export const countries: Country[] = [
       { year: 2024, value: 245000000000 },
     ],
   },
+  {
+    id: "rus", name: "Russia", code: "RU", flag: "🇷🇺",
+    gdp: 2240000000000, gdpFormatted: "$2.24T",
+    gdpGrowth: 3.6,
+    perCapita: 15400, perCapitaFormatted: "$15,400",
+    population: 144444359, populationFormatted: "144.4M",
+    region: "Europe", subRegion: "Eastern Europe", incomeGroup: "Upper-Middle",
+    lat: 61.5240, lng: 105.3188,
+    inflation: 7.3, unemployment: 3.2, fiscalDeficit: -2.4,
+    governmentDebt: 21.0, currentAccount: 4.5, interestRate: 16.0,
+    exports: 420, imports: 310, tradeBalance: 110, hdi: 0.821,
+    gdpHistory: [
+      { year: 2010, value: 1638463000000 }, { year: 2011, value: 2051662000000 },
+      { year: 2012, value: 2208294000000 }, { year: 2013, value: 2292470000000 },
+      { year: 2014, value: 2059242000000 }, { year: 2015, value: 1363589000000 },
+      { year: 2016, value: 1282654000000 }, { year: 2017, value: 1578062000000 },
+      { year: 2018, value: 1657555000000 }, { year: 2019, value: 1699877000000 },
+      { year: 2020, value: 1483498000000 }, { year: 2021, value: 1778782000000 },
+      { year: 2022, value: 2240408000000 }, { year: 2023, value: 2024000000000 },
+      { year: 2024, value: 2240000000000 },
+    ],
+  },
+  {
+    id: "qat", name: "Qatar", code: "QA", flag: "🇶🇦",
+    gdp: 235000000000, gdpFormatted: "$235.0B",
+    gdpGrowth: 2.0,
+    perCapita: 83891, perCapitaFormatted: "$83,891",
+    population: 2800000, populationFormatted: "2.8M",
+    region: "Middle East", subRegion: "Western Asia", incomeGroup: "High",
+    lat: 25.3548, lng: 51.1839,
+    inflation: 1.5, unemployment: 0.1, fiscalDeficit: 4.0,
+    governmentDebt: 45.0, currentAccount: 14.0, interestRate: 6.0,
+    exports: 107, imports: 42, tradeBalance: 65, hdi: 0.855,
+    gdpHistory: [
+      { year: 2010, value: 125122000000 }, { year: 2011, value: 167879000000 },
+      { year: 2012, value: 192402000000 }, { year: 2013, value: 205837000000 },
+      { year: 2014, value: 210077000000 }, { year: 2015, value: 161789000000 },
+      { year: 2016, value: 152448000000 }, { year: 2017, value: 166907000000 },
+      { year: 2018, value: 191847000000 }, { year: 2019, value: 183650000000 },
+      { year: 2020, value: 146400000000 }, { year: 2021, value: 179591000000 },
+      { year: 2022, value: 235503000000 }, { year: 2023, value: 211743000000 },
+      { year: 2024, value: 235000000000 },
+    ],
+  },
+  {
+    id: "ven", name: "Venezuela", code: "VE", flag: "🇻🇪",
+    gdp: 92000000000, gdpFormatted: "$92.0B",
+    gdpGrowth: 4.0,
+    perCapita: 3200, perCapitaFormatted: "$3,200",
+    population: 28838499, populationFormatted: "28.8M",
+    region: "South America", subRegion: "South America", incomeGroup: "Upper-Middle",
+    lat: 6.4238, lng: -66.5897,
+    inflation: 230.0, unemployment: 5.0, fiscalDeficit: -20.0,
+    governmentDebt: 160.0, currentAccount: 3.5, interestRate: 59.0,
+    exports: 8, imports: 5, tradeBalance: 3, hdi: 0.699,
+    gdpHistory: [
+      { year: 2010, value: 393806000000 }, { year: 2011, value: 316482000000 },
+      { year: 2012, value: 381286000000 }, { year: 2013, value: 371337000000 },
+      { year: 2014, value: 312000000000 }, { year: 2015, value: 215000000000 },
+      { year: 2016, value: 152000000000 }, { year: 2017, value: 126000000000 },
+      { year: 2018, value: 95000000000 }, { year: 2019, value: 70000000000 },
+      { year: 2020, value: 47500000000 }, { year: 2021, value: 48000000000 },
+      { year: 2022, value: 67000000000 }, { year: 2023, value: 80000000000 },
+      { year: 2024, value: 92000000000 },
+    ],
+  },
+  {
+    id: "irn", name: "Iran", code: "IR", flag: "🇮🇷",
+    gdp: 401000000000, gdpFormatted: "$401.0B",
+    gdpGrowth: 4.7,
+    perCapita: 4600, perCapitaFormatted: "$4,600",
+    population: 87923432, populationFormatted: "87.9M",
+    region: "Middle East", subRegion: "Western Asia", incomeGroup: "Lower-Middle",
+    lat: 32.4279, lng: 53.6880,
+    inflation: 40.0, unemployment: 9.3, fiscalDeficit: -3.5,
+    governmentDebt: 39.0, currentAccount: 2.5, interestRate: 23.0,
+    exports: 45, imports: 62, tradeBalance: -17, hdi: 0.774,
+    gdpHistory: [
+      { year: 2010, value: 411925000000 }, { year: 2011, value: 576295000000 },
+      { year: 2012, value: 548552000000 }, { year: 2013, value: 506234000000 },
+      { year: 2014, value: 460148000000 }, { year: 2015, value: 406336000000 },
+      { year: 2016, value: 425402000000 }, { year: 2017, value: 439514000000 },
+      { year: 2018, value: 454017000000 }, { year: 2019, value: 460607000000 },
+      { year: 2020, value: 231571000000 }, { year: 2021, value: 263418000000 },
+      { year: 2022, value: 367913000000 }, { year: 2023, value: 390000000000 },
+      { year: 2024, value: 401000000000 },
+    ],
+  },
+];
+
+export const dataSources = [
+  { name: "IMF WEO", url: "https://www.imf.org/en/Data", type: "GDP, Fiscal & Monetary Data" },
+  { name: "World Bank", url: "https://data.worldbank.org", type: "Population, Trade & Development" },
+  { name: "OECD", url: "https://data.oecd.org", type: "Employment, HDI & Structural" },
+  { name: "UNDP HDR", url: "https://hdr.undp.org/data-center", type: "Human Development Index" },
 ];
 
 export const regions = [
@@ -974,11 +1277,31 @@ export const regions = [
   "South America", "Africa", "Middle East", "Oceania",
 ];
 
+export const glossary: { term: string; definition: string }[] = [
+  { term: "GDP", definition: "Gross Domestic Product — the total monetary value of all goods and services produced within a country's borders in a specific time period." },
+  { term: "GDP Growth", definition: "The annual percentage increase in a country's GDP, indicating economic expansion or contraction." },
+  { term: "GDP Per Capita", definition: "GDP divided by the total population, used as a rough measure of average living standards." },
+  { term: "Inflation", definition: "The rate at which the general level of prices for goods and services rises, eroding purchasing power." },
+  { term: "Unemployment Rate", definition: "The percentage of the labor force that is jobless, actively seeking employment." },
+  { term: "Fiscal Balance", definition: "The difference between government revenues and expenditures. A deficit means spending exceeds revenue." },
+  { term: "Government Debt", definition: "The total outstanding borrowing by a government, expressed as a percentage of GDP." },
+  { term: "Current Account", definition: "The broadest measure of international trade, including goods, services, income, and transfers. A surplus means more exports than imports." },
+  { term: "Interest Rate", definition: "The central bank's benchmark rate, influencing borrowing costs across the economy." },
+  { term: "Trade Balance", definition: "The difference between a country's exports and imports. A surplus means more exports; a deficit means more imports." },
+  { term: "HDI", definition: "Human Development Index — a composite index measuring life expectancy, education, and per capita income, ranging from 0 to 1." },
+  { term: "FDI", definition: "Foreign Direct Investment — investment made by a firm or individual in another country's business interests." },
+];
+
 export function formatCurrency(value: number): string {
   if (value >= 1e12) return `$${(value / 1e12).toFixed(2)}T`;
-  if (value >= 1e9)  return `$${(value / 1e9).toFixed(1)}B`;
-  if (value >= 1e6)  return `$${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e9) return `$${(value / 1e9).toFixed(1)}B`;
+  if (value >= 1e6) return `$${(value / 1e6).toFixed(1)}M`;
   return `$${value.toLocaleString()}`;
+}
+
+export function formatBillions(value: number): string {
+  if (Math.abs(value) >= 1000) return `$${(value / 1000).toFixed(1)}T`;
+  return `$${value.toFixed(0)}B`;
 }
 
 export function formatNumber(value: number): string {
@@ -988,7 +1311,18 @@ export function formatNumber(value: number): string {
   return value.toLocaleString();
 }
 
-export function formatPercentage(value: number): string {
+export function formatPercentage(value: number, decimals = 1): string {
   const sign = value >= 0 ? "+" : "";
-  return `${sign}${value.toFixed(1)}%`;
+  return `${sign}${value.toFixed(decimals)}%`;
+}
+
+export function formatHDI(value: number): string {
+  return value.toFixed(3);
+}
+
+export function getHDICategory(hdi: number): string {
+  if (hdi >= 0.8) return "Very High";
+  if (hdi >= 0.7) return "High";
+  if (hdi >= 0.55) return "Medium";
+  return "Low";
 }
