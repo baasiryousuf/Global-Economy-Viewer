@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md, paddingVertical: 10,
     borderRadius: BorderRadius.lg, borderWidth: 1, gap: Spacing.sm,
   },
-  searchInput: { flex: 1, fontSize: 15 },
+  searchInput: { flex: 1, fontSize: 15, backgroundColor: "transparent" },
   summaryRow: { flexDirection: "row", gap: Spacing.sm, marginVertical: Spacing.md },
   summaryCard: {
     flex: 1, padding: Spacing.md, borderRadius: BorderRadius.lg,
