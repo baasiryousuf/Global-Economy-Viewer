@@ -41,6 +41,7 @@ export default function DataExplorerScreen() {
   const [sortKey, setSortKey] = useState<SortKey>("gdp");
   const [sortDesc, setSortDesc] = useState(true);
   const [region, setRegion] = useState("All");
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const handleCountryPress = useCallback(
     (country: Country) => navigation.navigate("CountryDetail", { countryId: country.id }),
@@ -185,17 +186,20 @@ export default function DataExplorerScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.backgroundRoot }]}>
-      <View style={[styles.searchBar, { top: headerHeight + 8, backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <Feather name="search" size={16} color={theme.textSecondary} />
+      <View style={[styles.searchBar, { top: headerHeight + 8, backgroundColor: theme.surface, borderColor: searchFocused ? colors.primary : theme.border }]}>
+        <Feather name="search" size={16} color={searchFocused ? colors.primary : theme.textSecondary} />
         <TextInput
           value={search}
           onChangeText={setSearch}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           placeholder="Search countries, regions..."
           placeholderTextColor={theme.textSecondary}
           style={[styles.searchInput, { color: theme.text }]}
           testID="input-search"
-          returnKeyType="done"
+          returnKeyType="search"
           clearButtonMode="while-editing"
+          underlineColorAndroid="transparent"
         />
         {search.length > 0 ? (
           <Pressable onPress={() => setSearch("")} hitSlop={8}>
@@ -235,7 +239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md, paddingVertical: 10,
     borderRadius: BorderRadius.lg, borderWidth: 1, gap: Spacing.sm,
   },
-  searchInput: { flex: 1, fontSize: 15, backgroundColor: "transparent" },
+  searchInput: { flex: 1, fontSize: 15, backgroundColor: "transparent", outlineStyle: "none" } as any,
   summaryRow: { flexDirection: "row", gap: Spacing.sm, marginVertical: Spacing.md },
   summaryCard: {
     flex: 1, padding: Spacing.md, borderRadius: BorderRadius.lg,
