@@ -1,5 +1,6 @@
-import React, { useState, useRef, useCallback, useMemo } from "react";
-import { StyleSheet, View, Dimensions, PanResponder } from "react-native";
+import React, { useState, useMemo } from "react";
+import { StyleSheet, View, Dimensions } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Svg, {
   Line,
   Text as SvgText,
@@ -12,9 +13,13 @@ import Svg, {
 } from "react-native-svg";
 import Animated, {
   useSharedValue,
-  withTiming,
-  Easing,
+  useDerivedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
+  withTiming,
+  withSpring,
+  runOnJS,
+  Easing,
   interpolate,
 } from "react-native-reanimated";
 
@@ -31,115 +36,168 @@ interface GDPChartProps {
 
 const PAD = { top: 22, right: 12, bottom: 32, left: 54 };
 const GRIP_H = 14;
-const GRIP_W = 22;
-const GRIP_R = 5;
+const GRIP_W = 24;
+const GRIP_R = 6;
+const DOT_R = 7;
+const DOT_INNER = 3.5;
 
 export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
   const { theme, isDark } = useTheme();
   const colors = isDark ? Colors.dark : Colors.light;
+  const primary = colors.primary;
 
+  // ── Geometry (memoised — never changes during scrubbing) ───────────────────
+  const {
+    width, height, chartW, chartH,
+    xScale, yScale, yPositions,
+    linePath, areaPath, labelStep,
+    minV, maxV,
+  } = useMemo(() => {
+    const screenW = Dimensions.get("window").width;
+    const w = screenW - Spacing.lg * 4;
+    const h = 190;
+    const cW = w - PAD.left - PAD.right;
+    const cH = h - PAD.top - PAD.bottom;
+
+    const vals = data.map((d) => d.value);
+    const minVal = Math.min(...vals) * 0.88;
+    const maxVal = Math.max(...vals) * 1.08;
+
+    const xs = (i: number) => PAD.left + (i / (data.length - 1)) * cW;
+    const ys = (v: number) => PAD.top + cH - ((v - minVal) / (maxVal - minVal)) * cH;
+
+    const yp = data.map((d) => ys(d.value));
+
+    const lp = data
+      .map((d, i) => `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(d.value).toFixed(1)}`)
+      .join(" ");
+    const ap =
+      lp +
+      ` L ${xs(data.length - 1).toFixed(1)} ${(PAD.top + cH).toFixed(1)}` +
+      ` L ${PAD.left.toFixed(1)} ${(PAD.top + cH).toFixed(1)} Z`;
+
+    return {
+      width: w, height: h, chartW: cW, chartH: cH,
+      xScale: xs, yScale: ys,
+      yPositions: yp,
+      linePath: lp, areaPath: ap,
+      labelStep: Math.ceil(data.length / 7),
+      minV: minVal, maxV: maxVal,
+    };
+  }, [data]);
+
+  const gridRows = useMemo(
+    () =>
+      [0, 0.5, 1].map((r) => ({
+        y: PAD.top + chartH * (1 - r),
+        v: minV + (maxV - minV) * r,
+      })),
+    [chartH, minV, maxV]
+  );
+
+  // ── Shared values (UI thread) ──────────────────────────────────────────────
+  // selectedIndex drives React re-renders (value badge + SVG year highlight)
   const [selectedIndex, setSelectedIndex] = useState(data.length - 1);
-  const displayProgress = useSharedValue(1);
 
-  // ── Geometry — all memoised so re-renders from selectedIndex don't recompute ──
-  const { width, height, chartW, chartH, xScale, yScale, linePath, areaPath, labelStep } =
-    useMemo(() => {
-      const screenWidth = Dimensions.get("window").width;
-      const w = screenWidth - Spacing.lg * 4;
-      const h = 190;
-      const cW = w - PAD.left - PAD.right;
-      const cH = h - PAD.top - PAD.bottom;
+  // scrubX = raw touch X within the View, clamped to data region
+  const scrubX = useSharedValue(xScale(data.length - 1));
+  // active: 0 = idle, 1 = finger down — drives opacity/scale of indicator
+  const active = useSharedValue(0);
+  // valuePop drives the value-badge bounce
+  const valuePop = useSharedValue(1);
 
-      const values = data.map((d) => d.value);
-      const minV = Math.min(...values) * 0.88;
-      const maxV = Math.max(...values) * 1.08;
+  // Derived: nearest integer index (snaps to actual data point)
+  const snappedIdx = useDerivedValue(() => {
+    const frac = (scrubX.value - PAD.left) / chartW;
+    return Math.round(Math.max(0, Math.min(data.length - 1, frac * (data.length - 1))));
+  });
 
-      const xs = (i: number) => PAD.left + (i / (data.length - 1)) * cW;
-      const ys = (v: number) =>
-        PAD.top + cH - ((v - minV) / (maxV - minV)) * cH;
+  // Derived: pixel X of snapped point (stays in sync on UI thread)
+  const snappedPxX = useDerivedValue(
+    () => PAD.left + (snappedIdx.value / (data.length - 1)) * chartW
+  );
 
-      const lp = data
-        .map((d, i) => `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(d.value).toFixed(1)}`)
-        .join(" ");
+  // Derived: pixel Y of snapped point — yPositions array captured from closure
+  const snappedPxY = useDerivedValue(
+    () => yPositions[snappedIdx.value] ?? PAD.top
+  );
 
-      const ap =
-        `${lp}` +
-        ` L ${xs(data.length - 1).toFixed(1)} ${(PAD.top + cH).toFixed(1)}` +
-        ` L ${PAD.left.toFixed(1)} ${(PAD.top + cH).toFixed(1)} Z`;
+  // Update React state only when the snapped index actually changes
+  useAnimatedReaction(
+    () => snappedIdx.value,
+    (curr, prev) => {
+      if (curr !== prev) {
+        valuePop.value = 0;
+        valuePop.value = withSpring(1, { damping: 14, stiffness: 240 });
+        runOnJS(setSelectedIndex)(curr);
+      }
+    }
+  );
 
-      return {
-        width: w,
-        height: h,
-        chartW: cW,
-        chartH: cH,
-        xScale: xs,
-        yScale: ys,
-        linePath: lp,
-        areaPath: ap,
-        labelStep: Math.ceil(data.length / 7),
-      };
-    }, [data]);
+  // ── Gesture (all on UI thread) ─────────────────────────────────────────────
+  const gesture = Gesture.Pan()
+    .minDistance(0)
+    .onBegin((e) => {
+      scrubX.value = Math.max(PAD.left, Math.min(PAD.left + chartW, e.x));
+      active.value = withSpring(1, { damping: 14, stiffness: 260 });
+    })
+    .onChange((e) => {
+      scrubX.value = Math.max(PAD.left, Math.min(PAD.left + chartW, e.x));
+    })
+    .onFinalize(() => {
+      active.value = withTiming(0, { duration: 350, easing: Easing.out(Easing.cubic) });
+    });
 
-  // Grid values — memoised separately (depends only on data)
-  const gridRows = useMemo(() => {
-    const values = data.map((d) => d.value);
-    const minV = Math.min(...values) * 0.88;
-    const maxV = Math.max(...values) * 1.08;
-    return [0, 0.5, 1].map((ratio) => ({
-      y: PAD.top + chartH * (1 - ratio),
-      v: minV + (maxV - minV) * ratio,
-    }));
-  }, [data, chartH]);
+  // ── Animated styles for overlay Views ─────────────────────────────────────
+  // Scrubber vertical rule
+  const scrubLineStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: snappedPxX.value }],
+    opacity: 0.55 + active.value * 0.45,
+  }));
 
-  // Selected-point derived values — cheap, runs when selectedIndex changes
+  // Outer dot ring
+  const dotOuterStyle = useAnimatedStyle(() => ({
+    opacity: 0.75 + active.value * 0.25,
+    transform: [
+      { translateX: snappedPxX.value - DOT_R },
+      { translateY: snappedPxY.value - DOT_R },
+      { scale: 0.88 + active.value * 0.12 },
+    ],
+  }));
+
+  // Inner dot fill
+  const dotInnerStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: snappedPxX.value - DOT_INNER },
+      { translateY: snappedPxY.value - DOT_INNER },
+    ],
+    opacity: 0.75 + active.value * 0.25,
+  }));
+
+  // Grip pill
+  const gripStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(active.value, [0, 0.3, 1], [0.38, 0.75, 1]),
+    transform: [
+      { translateX: snappedPxX.value - GRIP_W / 2 },
+      { scaleY: 0.9 + active.value * 0.1 },
+    ],
+  }));
+
+  // Value badge bounce
+  const valueRowStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(valuePop.value, [0, 0.5, 1], [0.25, 1, 1]),
+    transform: [{ translateY: interpolate(valuePop.value, [0, 1], [6, 0]) }],
+  }));
+
+  // ── Derived display values ─────────────────────────────────────────────────
   const selectedPoint = data[selectedIndex];
   const prevPoint = selectedIndex > 0 ? data[selectedIndex - 1] : null;
   const yoyChange = prevPoint
     ? ((selectedPoint.value - prevPoint.value) / prevPoint.value) * 100
     : null;
 
-  const selX = xScale(selectedIndex);
-  const selY = yScale(selectedPoint.value);
-  const gripX = selX - GRIP_W / 2;
-  const gripY = PAD.top - GRIP_H - 4;
-
-  const primary = colors.primary;
   const gridColor = theme.border;
-  const labelColor = colors.textSecondary;
-
-  // ── Touch scrubbing ───────────────────────────────────────────────────────
-  // Use a ref so the PanResponder (created once) always calls the latest version
-  const handleTouchRef = useRef<(x: number) => void>(() => {});
-  handleTouchRef.current = useCallback(
-    (nativeX: number) => {
-      const fraction = Math.max(0, Math.min(1, (nativeX - PAD.left) / chartW));
-      const index = Math.round(fraction * (data.length - 1));
-      setSelectedIndex(index);
-      displayProgress.value = 0;
-      displayProgress.value = withTiming(1, {
-        duration: 180,
-        easing: Easing.out(Easing.quad),
-      });
-    },
-    [chartW, data.length, displayProgress]
-  );
-
-  // PanResponder created once — reads handleTouchRef so closure is never stale
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_e, gs) =>
-        Math.abs(gs.dx) > Math.abs(gs.dy) + 2,
-      onPanResponderGrant: (e) => handleTouchRef.current(e.nativeEvent.locationX),
-      onPanResponderMove: (e) => handleTouchRef.current(e.nativeEvent.locationX),
-    })
-  ).current;
-
-  // ── Animated value badge ──────────────────────────────────────────────────
-  const valueStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(displayProgress.value, [0, 0.5, 1], [0.35, 1, 1]),
-    transform: [{ translateY: interpolate(displayProgress.value, [0, 1], [6, 0]) }],
-  }));
+  const labelColor = colors.textSecondary as string;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
@@ -154,8 +212,8 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
         </View>
       </View>
 
-      {/* Active year + value */}
-      <Animated.View style={[styles.valueRow, valueStyle]}>
+      {/* Value badge */}
+      <Animated.View style={[styles.valueRow, valueRowStyle]}>
         <View style={[styles.yearBadge, { backgroundColor: primary + "22" }]}>
           <ThemedText style={[styles.yearText, { color: primary }]}>
             {selectedPoint.year}
@@ -192,105 +250,121 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
         ) : null}
       </Animated.View>
 
-      {/* Chart */}
-      <View {...panResponder.panHandlers} style={{ width, height }}>
-        <Svg width={width} height={height}>
-          <Defs>
-            <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={primary} stopOpacity={0.22} />
-              <Stop offset="1" stopColor={primary} stopOpacity={0.01} />
-            </LinearGradient>
-          </Defs>
+      {/* Chart — GestureDetector wraps the entire hit area */}
+      <GestureDetector gesture={gesture}>
+        <View style={{ width, height }}>
+          {/* ── Static SVG layer — never re-rendered during scrubbing ── */}
+          <Svg width={width} height={height}>
+            <Defs>
+              <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={primary} stopOpacity={0.22} />
+                <Stop offset="1" stopColor={primary} stopOpacity={0.01} />
+              </LinearGradient>
+            </Defs>
 
-          {/* Grid lines */}
-          {gridRows.map(({ y, v }, i) => (
-            <React.Fragment key={i}>
-              <Line
-                x1={PAD.left} y1={y}
-                x2={width - PAD.right} y2={y}
-                stroke={gridColor} strokeWidth={0.8} strokeDasharray="4,4"
-              />
-              <SvgText
-                x={PAD.left - 6} y={y + 4}
-                fontSize={9} fill={labelColor} textAnchor="end"
-              >
-                {formatCurrency(v)}
-              </SvgText>
-            </React.Fragment>
-          ))}
+            {/* Grid */}
+            {gridRows.map(({ y, v }, i) => (
+              <React.Fragment key={i}>
+                <Line
+                  x1={PAD.left} y1={y} x2={width - PAD.right} y2={y}
+                  stroke={gridColor} strokeWidth={0.8} strokeDasharray="4,4"
+                />
+                <SvgText
+                  x={PAD.left - 6} y={y + 4}
+                  fontSize={9} fill={labelColor} textAnchor="end"
+                >
+                  {formatCurrency(v)}
+                </SvgText>
+              </React.Fragment>
+            ))}
 
-          {/* Area + line — static paths, never recomputed on scrub */}
-          <Path d={areaPath} fill="url(#areaGrad)" />
-          <Path
-            d={linePath}
-            stroke={primary} strokeWidth={2}
-            fill="none" strokeLinecap="round" strokeLinejoin="round"
-          />
+            {/* Area fill */}
+            <Path d={areaPath} fill="url(#areaGrad)" />
 
-          {/* Scrubber: dotted vertical rule */}
-          <Line
-            x1={selX} y1={PAD.top}
-            x2={selX} y2={PAD.top + chartH}
-            stroke={primary} strokeWidth={1.5}
-            strokeDasharray="3,4" opacity={0.75}
-          />
-
-          {/* Grip pill */}
-          <Rect
-            x={gripX} y={gripY}
-            width={GRIP_W} height={GRIP_H}
-            rx={GRIP_R} ry={GRIP_R}
-            fill={primary}
-          />
-          {[-4, 0, 4].map((dx) => (
-            <Line
-              key={dx}
-              x1={selX + dx} y1={gripY + 3}
-              x2={selX + dx} y2={gripY + GRIP_H - 3}
-              stroke="#fff" strokeWidth={1.2} opacity={0.7}
+            {/* Line */}
+            <Path
+              d={linePath}
+              stroke={primary} strokeWidth={2}
+              fill="none" strokeLinecap="round" strokeLinejoin="round"
             />
-          ))}
 
-          {/* Scrubber dot */}
-          <Circle cx={selX} cy={selY} r={7}
-            fill={theme.surface} stroke={primary} strokeWidth={2.5} />
-          <Circle cx={selX} cy={selY} r={3.5} fill={primary} />
-
-          {/* Dim dots for non-selected years */}
-          {data.map((d, i) =>
-            i === selectedIndex ? null : (
+            {/* Dim dots for all data points */}
+            {data.map((d, i) => (
               <Circle
                 key={d.year}
                 cx={xScale(i)} cy={yScale(d.value)}
                 r={2.5}
-                fill={theme.backgroundDefault}
-                stroke={primary} strokeWidth={1.2} opacity={0.4}
+                fill={theme.surface}
+                stroke={primary} strokeWidth={1.2} opacity={0.38}
               />
-            )
-          )}
+            ))}
 
-          {/* X-axis labels (sampled) */}
-          {data.map((d, i) => {
-            const isSel = i === selectedIndex;
-            if (!isSel && i % labelStep !== 0 && i !== 0 && i !== data.length - 1) return null;
-            return (
-              <SvgText
-                key={d.year}
-                x={xScale(i)} y={height - 6}
-                fontSize={isSel ? 11 : 9}
-                fontWeight={isSel ? "700" : "400"}
-                fill={isSel ? primary : labelColor}
-                textAnchor="middle"
-              >
-                {d.year}
-              </SvgText>
-            );
-          })}
+            {/* X-axis labels — re-renders on selectedIndex change (fast, ~15 updates max) */}
+            {data.map((d, i) => {
+              const isSel = i === selectedIndex;
+              if (!isSel && i % labelStep !== 0 && i !== 0 && i !== data.length - 1)
+                return null;
+              return (
+                <SvgText
+                  key={d.year}
+                  x={xScale(i)} y={height - 6}
+                  fontSize={isSel ? 11 : 9}
+                  fontWeight={isSel ? "700" : "400"}
+                  fill={isSel ? primary : labelColor}
+                  textAnchor="middle"
+                >
+                  {d.year}
+                </SvgText>
+              );
+            })}
 
-          {/* Transparent full-chart hit area */}
-          <Rect x={PAD.left} y={0} width={chartW} height={height} fill="transparent" />
-        </Svg>
-      </View>
+            {/* Transparent full-area touch target */}
+            <Rect x={PAD.left} y={0} width={chartW} height={height} fill="transparent" />
+          </Svg>
+
+          {/* ── Animated overlay — driven by UI thread shared values ── */}
+
+          {/* Grip pill (above chart area) */}
+          <Animated.View
+            style={[
+              styles.gripPill,
+              { top: PAD.top - GRIP_H - 5, backgroundColor: primary },
+              gripStyle,
+            ]}
+          >
+            {[-4, 0, 4].map((offset) => (
+              <View key={offset} style={styles.gripBar} />
+            ))}
+          </Animated.View>
+
+          {/* Scrubber vertical rule */}
+          <Animated.View
+            style={[
+              styles.scrubLine,
+              { top: PAD.top, height: chartH, backgroundColor: primary },
+              scrubLineStyle,
+            ]}
+          />
+
+          {/* Active dot — outer ring */}
+          <Animated.View
+            style={[
+              styles.dotOuter,
+              { backgroundColor: theme.surface, borderColor: primary },
+              dotOuterStyle,
+            ]}
+          />
+
+          {/* Active dot — inner fill */}
+          <Animated.View
+            style={[
+              styles.dotInner,
+              { backgroundColor: primary },
+              dotInnerStyle,
+            ]}
+          />
+        </View>
+      </GestureDetector>
     </View>
   );
 }
@@ -333,4 +407,46 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   changeText: { fontSize: 12, fontWeight: "600" },
+  // Overlay elements — absolutely positioned within the chart View
+  gripPill: {
+    position: "absolute",
+    left: 0,
+    width: GRIP_W,
+    height: GRIP_H,
+    borderRadius: GRIP_R,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  gripBar: {
+    width: 1.5,
+    height: GRIP_H - 6,
+    backgroundColor: "rgba(255,255,255,0.75)",
+    borderRadius: 1,
+  },
+  scrubLine: {
+    position: "absolute",
+    left: 0,
+    width: 1.5,
+    borderRadius: 1,
+    opacity: 0.8,
+  },
+  dotOuter: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    width: DOT_R * 2,
+    height: DOT_R * 2,
+    borderRadius: DOT_R,
+    borderWidth: 2.5,
+  },
+  dotInner: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    width: DOT_INNER * 2,
+    height: DOT_INNER * 2,
+    borderRadius: DOT_INNER,
+  },
 });
