@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
-import { StyleSheet, View, Pressable, Platform } from "react-native";
+import { StyleSheet, View, Pressable, ScrollView, Platform } from "react-native";
 import { useNavigation, CompositeNavigationProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
@@ -13,8 +13,8 @@ import { GlobeWebView, GlobeWebViewHandle } from "@/components/GlobeWebView";
 import { CountryBottomSheet } from "@/components/CountryBottomSheet";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
-import { Country } from "@/data/countries";
+import { Spacing, BorderRadius, Colors } from "@/constants/theme";
+import { Country, countries } from "@/data/countries";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 import { MainTabParamList } from "@/navigation/MainTabNavigator";
 
@@ -23,7 +23,37 @@ type GlobeScreenNavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-// Defined outside GlobeScreen so React never sees a "new" component type on re-render
+// ── Metric Types ─────────────────────────────────────────────────────────────
+type GlobeMetric = "none" | "gdp" | "gdpGrowth" | "inflation" | "hdi" | "population";
+
+interface MetricOption {
+  key: GlobeMetric;
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+  invert: boolean; // true = higher value is worse (red)
+}
+
+const METRICS: MetricOption[] = [
+  { key: "none",       label: "Default",  icon: "globe",       invert: false },
+  { key: "gdp",        label: "GDP",      icon: "bar-chart-2", invert: false },
+  { key: "gdpGrowth",  label: "Growth",   icon: "trending-up", invert: false },
+  { key: "inflation",  label: "Inflation",icon: "percent",     invert: true  },
+  { key: "hdi",        label: "HDI",      icon: "award",       invert: false },
+  { key: "population", label: "Pop.",     icon: "users",       invert: false },
+];
+
+function getMetricValue(c: Country, key: GlobeMetric): number {
+  switch (key) {
+    case "gdp":        return c.gdp;
+    case "gdpGrowth":  return c.gdpGrowth;
+    case "inflation":  return c.inflation;
+    case "hdi":        return c.hdi;
+    case "population": return c.population;
+    default:           return 0;
+  }
+}
+
+// ── ZoomButton ────────────────────────────────────────────────────────────────
 interface ZoomButtonProps {
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
@@ -53,6 +83,58 @@ function ZoomButton({ icon, onPress, testID, isDark, borderColor, textColor }: Z
   );
 }
 
+// ── MetricChip ────────────────────────────────────────────────────────────────
+interface MetricChipProps {
+  option: MetricOption;
+  isSelected: boolean;
+  onPress: () => void;
+  isDark: boolean;
+  theme: typeof Colors.dark;
+}
+
+function MetricChip({ option, isSelected, onPress, isDark, theme }: MetricChipProps) {
+  const selBg   = isDark ? "rgba(59,130,246,0.28)" : "rgba(21,101,192,0.18)";
+  const defBg   = isDark ? "rgba(16,24,39,0.82)"   : "rgba(255,255,255,0.88)";
+  const selBdr  = isDark ? "#3B82F6" : "#1565C0";
+  const defBdr  = isDark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.12)";
+  const selClr  = isDark ? "#3B82F6" : "#1565C0";
+  const defClr  = theme.textSecondary;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        chipStyles.chip,
+        {
+          backgroundColor: isSelected ? selBg : defBg,
+          borderColor: isSelected ? selBdr : defBdr,
+          opacity: pressed ? 0.72 : 1,
+        },
+      ]}
+      testID={`chip-metric-${option.key}`}
+    >
+      <Feather name={option.icon} size={11} color={isSelected ? selClr : defClr} />
+      <ThemedText style={[chipStyles.label, { color: isSelected ? selClr : defClr }]}>
+        {option.label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+const chipStyles = StyleSheet.create({
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  label: { fontSize: 11, fontWeight: "600" },
+});
+
+// ── GlobeScreen ───────────────────────────────────────────────────────────────
 export default function GlobeScreen() {
   const { theme, isDark } = useTheme();
   const navigation = useNavigation<GlobeScreenNavigationProp>();
@@ -63,15 +145,26 @@ export default function GlobeScreen() {
 
   const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
   const [showSheet, setShowSheet] = useState(false);
+  const [metricKey, setMetricKey] = useState<GlobeMetric>("none");
 
-  // Clean up the deferred-clear timer if the component unmounts mid-animation
   useEffect(() => {
     return () => {
-      if (closeTimerRef.current !== null) {
-        clearTimeout(closeTimerRef.current);
-      }
+      if (closeTimerRef.current !== null) clearTimeout(closeTimerRef.current);
     };
   }, []);
+
+  // Apply metric coloring whenever metricKey changes
+  useEffect(() => {
+    if (metricKey === "none") {
+      globeRef.current?.setMetric(null);
+      return;
+    }
+    const option = METRICS.find((m) => m.key === metricKey);
+    if (!option) return;
+    const values: Record<string, number> = {};
+    countries.forEach((c) => { values[c.code] = getMetricValue(c, metricKey); });
+    globeRef.current?.setMetric({ values, invert: option.invert });
+  }, [metricKey]);
 
   const handleCountrySelect = useCallback((country: Country | null) => {
     setSelectedCountry(country);
@@ -99,13 +192,21 @@ export default function GlobeScreen() {
   );
 
   const handleZoom = useCallback((action: "in" | "out" | "reset") => {
-    if (Platform.OS !== "web") {
-      Haptics.selectionAsync().catch(() => {});
-    }
-    if (action === "in") globeRef.current?.zoomIn();
+    if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+    if (action === "in")       globeRef.current?.zoomIn();
     else if (action === "out") globeRef.current?.zoomOut();
-    else globeRef.current?.resetZoom();
+    else                       globeRef.current?.resetZoom();
   }, []);
+
+  const handleMetricChange = useCallback((key: GlobeMetric) => {
+    if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {});
+    setMetricKey((prev) => (prev === key ? "none" : key));
+  }, []);
+
+  const activeMetric = METRICS.find((m) => m.key === metricKey);
+  const hintText = metricKey === "none"
+    ? "Drag to spin  ·  Pinch to zoom  ·  Tap a marker"
+    : `Coloring by ${activeMetric?.label ?? ""}  ·  Tap a marker`;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
@@ -116,6 +217,7 @@ export default function GlobeScreen() {
         paused={showSheet}
       />
 
+      {/* Hint pill */}
       <View
         style={[styles.hintContainer, { top: headerHeight + Spacing.md }]}
         pointerEvents="none"
@@ -124,28 +226,53 @@ export default function GlobeScreen() {
           {Platform.OS === "ios" ? (
             <BlurView intensity={60} tint={isDark ? "dark" : "light"} style={styles.hintBlur}>
               <ThemedText style={[styles.hintText, { color: theme.textSecondary }]}>
-                Drag to spin · Pinch to zoom · Tap a marker
+                {hintText}
               </ThemedText>
             </BlurView>
           ) : (
             <View
               style={[
                 styles.hintBlur,
-                { backgroundColor: isDark ? "rgba(26,31,41,0.8)" : "rgba(255,255,255,0.85)" },
+                { backgroundColor: isDark ? "rgba(26,31,41,0.80)" : "rgba(255,255,255,0.85)" },
               ]}
             >
               <ThemedText style={[styles.hintText, { color: theme.textSecondary }]}>
-                Drag to spin · Pinch to zoom · Tap a marker
+                {hintText}
               </ThemedText>
             </View>
           )}
         </View>
       </View>
 
+      {/* Metric selector chips row */}
+      <View
+        style={[styles.metricRow, { bottom: tabBarHeight + Spacing.sm }]}
+        pointerEvents="box-none"
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.metricScroll}
+          pointerEvents="box-none"
+        >
+          {METRICS.map((m) => (
+            <MetricChip
+              key={m.key}
+              option={m}
+              isSelected={metricKey === m.key}
+              onPress={() => handleMetricChange(m.key)}
+              isDark={isDark}
+              theme={theme}
+            />
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Zoom controls */}
       <View
         style={[
           styles.zoomControls,
-          { bottom: tabBarHeight + Spacing.lg, right: Spacing.lg },
+          { bottom: tabBarHeight + Spacing.lg + 56, right: Spacing.lg },
         ]}
       >
         <ZoomButton
@@ -187,26 +314,24 @@ export default function GlobeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   hintContainer: {
     position: "absolute",
     left: 0,
     right: 0,
     alignItems: "center",
   },
-  hintWrap: {
-    borderRadius: BorderRadius.full,
-    overflow: "hidden",
+  hintWrap: { borderRadius: BorderRadius.full, overflow: "hidden" },
+  hintBlur: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
+  hintText: { fontSize: 12, fontWeight: "500" },
+  metricRow: {
+    position: "absolute",
+    left: 0,
+    right: 0,
   },
-  hintBlur: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  hintText: {
-    fontSize: 12,
-    fontWeight: "500",
+  metricScroll: {
+    paddingHorizontal: Spacing.md,
+    gap: Spacing.xs,
   },
   zoomControls: {
     position: "absolute",

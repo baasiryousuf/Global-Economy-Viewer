@@ -5,14 +5,14 @@ import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View } from "react-native";
 import GlobeStackNavigator from "@/navigation/GlobeStackNavigator";
 import DataStackNavigator from "@/navigation/DataStackNavigator";
-import TrendsStackNavigator from "@/navigation/TrendsStackNavigator";
+import MarketsStackNavigator from "@/navigation/MarketsStackNavigator";
 import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
   HomeTab: undefined;
   CountriesTab: undefined;
-  TrendsTab: undefined;
+  MarketsTab: undefined;
   ProfileTab: undefined;
 };
 
@@ -111,12 +111,12 @@ export default function MainTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="TrendsTab"
-        component={TrendsStackNavigator}
+        name="MarketsTab"
+        component={MarketsStackNavigator}
         options={{
-          title: "Trends",
+          title: "Markets",
           tabBarIcon: ({ color, focused }) => (
-            <Feather name="trending-up" size={focused ? 24 : 22} color={color} />
+            <Feather name="activity" size={focused ? 24 : 22} color={color} />
           ),
         }}
       />

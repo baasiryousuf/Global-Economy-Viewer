@@ -8,6 +8,7 @@ export interface GlobeWebViewHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   resetZoom: () => void;
+  setMetric: (payload: { values: Record<string, number>; invert: boolean } | null) => void;
 }
 
 interface GlobeWebViewProps {
@@ -69,8 +70,9 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         zoomIn: () => sendCommand("globeZoomIn"),
         zoomOut: () => sendCommand("globeZoomOut"),
         resetZoom: () => sendCommand("globeResetZoom"),
+        setMetric: (payload) => sendCommandWithArg("globeSetMetric", payload),
       }),
-      [sendCommand]
+      [sendCommand, sendCommandWithArg]
     );
 
     const handleMessage = useCallback(
@@ -562,6 +564,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         const position = latLngToVector3(country.lat, country.lng, 1.20);
         const sprite = createTextSprite(country.name);
         sprite.position.copy(position);
+        sprite.userData.countryCode = country.code;
         globe.add(sprite);
         labels.push(sprite);
       });
@@ -577,6 +580,42 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         const isSelected = code !== null && m.userData.countryCode === code;
         m.material.color.setHex(isSelected ? 0x66FF99 : 0x64B4FF);
         m.material.opacity = 1.0;
+      });
+    };
+
+    window.globeSetMetric = function(payload) {
+      if (!payload || !payload.values) {
+        markers.forEach(m => { m.material.color.setHex(0x64B4FF); m.material.opacity = 1.0; });
+        return;
+      }
+      var values = payload.values;
+      var invert = !!payload.invert;
+      var rawVals = Object.values(values).filter(function(v) { return isFinite(v); });
+      if (rawVals.length === 0) return;
+      var min = Math.min.apply(null, rawVals);
+      var max = Math.max.apply(null, rawVals);
+      var range = max - min || 1;
+      markers.forEach(function(m) {
+        var code = m.userData.countryCode;
+        var raw = values[code];
+        if (raw === undefined || !isFinite(raw)) {
+          m.material.color.setHex(0x3A4556);
+          m.material.opacity = 0.42;
+          return;
+        }
+        var t = (raw - min) / range;
+        var r, g, b;
+        if (invert) {
+          r = Math.round(55 + t * 200);
+          g = Math.round(185 - t * 135);
+          b = 70;
+        } else {
+          r = 50;
+          g = Math.round(50 + t * 185);
+          b = Math.round(245 - t * 195);
+        }
+        m.material.color.setRGB(r/255, g/255, b/255);
+        m.material.opacity = 0.82 + t * 0.18;
       });
     };
 
@@ -601,6 +640,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       const { command, arg } = e.data;
       if (command === 'globeSelectCountry') {
         window.globeSelectCountry(typeof arg !== 'undefined' ? arg : null);
+      } else if (command === 'globeSetMetric') {
+        window.globeSetMetric(typeof arg !== 'undefined' ? arg : null);
       } else {
         const fn = window[command];
         if (typeof fn === 'function') fn();
@@ -766,7 +807,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       );
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(markers);
+      const visibleLabels = labels.filter(l => l.visible);
+      const intersects = raycaster.intersectObjects([...markers, ...visibleLabels]);
       return intersects.length > 0 ? intersects[0].object : null;
     }
 

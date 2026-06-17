@@ -1,0 +1,1 @@
+- [GeoMetrics Architecture](geometrics-arch.md) — Nav/tab structure, globe metric coloring, key file locations for this Bloomberg-style econ platform.

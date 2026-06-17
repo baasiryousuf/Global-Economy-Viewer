@@ -112,7 +112,7 @@ function HorizontalBarChart({
   isDark,
   theme,
 }: {
-  data: { label: string; value: number; flag: string }[];
+  data: { label: string; value: number; flag: string; label2?: string }[];
   color: string;
   isDark: boolean;
   theme: typeof Colors.dark;
