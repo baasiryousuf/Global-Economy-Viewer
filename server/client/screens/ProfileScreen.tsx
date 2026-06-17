@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { View, ScrollView, Pressable, StyleSheet, Switch, FlatList, Alert } from "react-native";
+import { View, ScrollView, Pressable, StyleSheet, Switch, FlatList, Alert, Platform } from "react-native";
+import * as Linking from "expo-linking";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -10,7 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Colors } from "@/constants/theme";
-import { countries, glossary } from "@/data/countries";
+import { countries, glossary, dataSources } from "@/data/countries";
 import {
   getFavorites, getRecentlyViewed, clearRecentlyViewed, clearAllData,
 } from "@/lib/favorites";
@@ -330,14 +331,45 @@ export default function ProfileScreen() {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.duration(350).delay(300).springify()}>
+        <ThemedText style={[styles.sectionLabel, { color: theme.textSecondary }]}>DATA SOURCES</ThemedText>
+        <View style={[styles.listCard, { backgroundColor: theme.surface }]}>
+          {dataSources.map((src, i) => {
+            const dotColors = [colors.primary, colors.success, colors.warning, colors.error];
+            const dot = dotColors[i % dotColors.length];
+            const isLast = i === dataSources.length - 1;
+            const handleOpen = async () => {
+              try {
+                await Linking.openURL(src.url);
+              } catch {}
+            };
+            return (
+              <Pressable
+                key={src.name}
+                onPress={handleOpen}
+                style={({ pressed }) => [
+                  styles.sourceRow,
+                  {
+                    borderBottomWidth: isLast ? 0 : 1,
+                    borderBottomColor: theme.border,
+                    opacity: pressed ? 0.7 : 1,
+                  },
+                ]}
+              >
+                <View style={[styles.sourceDot, { backgroundColor: dot }]} />
+                <View style={styles.sourceInfo}>
+                  <ThemedText style={[styles.sourceName, { color: theme.text }]}>{src.name}</ThemedText>
+                  <ThemedText style={[styles.sourceType, { color: theme.textSecondary }]}>{src.type}</ThemedText>
+                </View>
+                <Feather name="external-link" size={16} color={theme.textTertiary} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Animated.View>
+
+      <Animated.View entering={FadeInDown.duration(350).delay(350).springify()}>
         <ThemedText style={[styles.sectionLabel, { color: theme.textSecondary }]}>SETTINGS</ThemedText>
         <View style={[styles.listCard, { backgroundColor: theme.surface }]}>
-          <SettingRow
-            icon="database"
-            label="Data Sources"
-            sublabel="IMF, World Bank, UNDP, OECD"
-            theme={colors}
-          />
           <SettingRow
             icon="info"
             label="About GeoMetrics"
@@ -393,4 +425,13 @@ const styles = StyleSheet.create({
   showMoreText: { fontSize: 14, fontWeight: "600" },
   footer: { alignItems: "center", gap: 4, marginTop: Spacing["2xl"] },
   footerText: { fontSize: 12 },
+  sourceRow: {
+    flexDirection: "row", alignItems: "center",
+    paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md + 2,
+    gap: Spacing.md,
+  },
+  sourceDot: { width: 10, height: 10, borderRadius: 5 },
+  sourceInfo: { flex: 1, gap: 2 },
+  sourceName: { fontSize: 15, fontWeight: "600" },
+  sourceType: { fontSize: 13 },
 });
