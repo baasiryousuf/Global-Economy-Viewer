@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { StyleSheet, View, ScrollView, Pressable, InteractionManager } from "react-native";
+import * as Linking from "expo-linking";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -425,11 +426,13 @@ export default function CountryDetailScreen() {
         <ThemedText style={[styles.sectionLabel, { color: theme.textSecondary }]}>DATA SOURCES</ThemedText>
         <View style={[styles.sectionCard, { backgroundColor: theme.surface }]}>
           {dataSources.map((ds, i) => (
-            <View
+            <Pressable
               key={ds.name}
-              style={[
+              onPress={() => { Linking.openURL(ds.url).catch(() => {}); }}
+              style={({ pressed }) => [
                 styles.sourceRow,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+                { opacity: pressed ? 0.7 : 1 },
               ]}
             >
               <View style={[styles.sourceDot, { backgroundColor: ChartColors[i % ChartColors.length] }]} />
@@ -438,7 +441,7 @@ export default function CountryDetailScreen() {
                 <ThemedText style={[styles.sourceType, { color: theme.textSecondary }]}>{ds.type}</ThemedText>
               </View>
               <Feather name="external-link" size={14} color={theme.textSecondary} />
-            </View>
+            </Pressable>
           ))}
         </View>
       </Animated.View>
