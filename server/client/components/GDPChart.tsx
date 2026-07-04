@@ -46,6 +46,19 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
   const colors = isDark ? Colors.dark : Colors.light;
   const primary = colors.primary;
 
+  // Guard: need at least 2 data points for a meaningful chart
+  if (!data || data.length < 2) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.surface }]}>
+        <ThemedText style={styles.title}>{title}</ThemedText>
+        <View style={{ height: 120, alignItems: "center", justifyContent: "center", gap: 8 }}>
+          <Feather name="bar-chart-2" size={28} color={theme.textSecondary as string} />
+          <ThemedText style={{ fontSize: 13, color: theme.textSecondary as string }}>No history data available</ThemedText>
+        </View>
+      </View>
+    );
+  }
+
   // ── Geometry (memoised — never changes during scrubbing) ───────────────────
   const {
     width, height, chartW, chartH,

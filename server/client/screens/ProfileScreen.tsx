@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { View, ScrollView, Pressable, StyleSheet, Switch, FlatList, Alert, Platform } from "react-native";
+import { View, ScrollView, Pressable, StyleSheet, Switch, FlatList, Alert } from "react-native";
 import * as Linking from "expo-linking";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useHeaderHeight } from "@react-navigation/elements";
