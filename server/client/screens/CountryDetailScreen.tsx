@@ -19,6 +19,23 @@ import {
 import { toggleFavorite, isFavorite, addRecentlyViewed } from "@/lib/favorites";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
+function getCountrySourceUrl(sourceName: string, country: { id: string; code: string }): string {
+  const iso3 = country.id.toUpperCase();  // e.g. "USA", "GBR"
+  const iso2 = country.code;              // e.g. "US", "GB"
+  switch (sourceName) {
+    case "IMF WEO":
+      return `https://www.imf.org/en/countries/${iso3}`;
+    case "World Bank":
+      return `https://data.worldbank.org/country/${iso2}`;
+    case "OECD":
+      return "https://data.oecd.org/";
+    case "UNDP HDR":
+      return "https://hdr.undp.org/data-center";
+    default:
+      return "https://data.worldbank.org/";
+  }
+}
+
 type DetailRoute = RouteProp<RootStackParamList, "CountryDetail">;
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -428,7 +445,7 @@ export default function CountryDetailScreen() {
           {dataSources.map((ds, i) => (
             <Pressable
               key={ds.name}
-              onPress={() => { Linking.openURL(ds.url).catch(() => {}); }}
+              onPress={() => { Linking.openURL(getCountrySourceUrl(ds.name, country)).catch(() => {}); }}
               style={({ pressed }) => [
                 styles.sourceRow,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
