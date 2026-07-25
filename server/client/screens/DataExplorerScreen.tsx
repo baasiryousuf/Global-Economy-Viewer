@@ -177,7 +177,7 @@ export default function DataExplorerScreen() {
           onPress={() => navigation.navigate("Compare")}
           style={({ pressed }) => [styles.compareBtn, { backgroundColor: colors.primaryLight, opacity: pressed ? 0.8 : 1 }]}
         >
-          <Feather name="git-compare" size={13} color={colors.primary} />
+          <Feather name="columns" size={13} color={colors.primary} />
           <ThemedText style={[styles.compareBtnText, { color: colors.primary }]}>Compare</ThemedText>
         </Pressable>
       </View>

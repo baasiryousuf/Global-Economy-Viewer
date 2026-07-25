@@ -57,7 +57,8 @@ function MultiLineChart({
   const chartH = height - PAD.top - PAD.bottom;
 
   const { paths, xs, ys, allYears } = useMemo(() => {
-    if (selected.length === 0) return { paths: [], xs: () => 0, ys: () => 0, allYears: [] };
+    if (selected.length === 0 || selected[0].gdpHistory.length < 2)
+      return { paths: [], xs: () => 0, ys: () => 0, allYears: [] };
 
     const allValues = selected.flatMap((c) => c.gdpHistory.map((h) => h.value));
     const minV = Math.min(...allValues) * 0.9;
@@ -347,7 +348,7 @@ export default function CompareScreen() {
           </Animated.View>
         ) : (
           <Animated.View entering={FadeIn.duration(400)} style={[styles.emptyState, { backgroundColor: theme.surface }]}>
-            <Feather name="git-compare" size={36} color={theme.textSecondary} />
+            <Feather name="columns" size={36} color={theme.textSecondary} />
             <ThemedText style={[styles.emptyTitle, { color: theme.text }]}>
               Compare Economies
             </ThemedText>

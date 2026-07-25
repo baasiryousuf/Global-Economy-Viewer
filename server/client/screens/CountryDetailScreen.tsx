@@ -301,7 +301,7 @@ export default function CountryDetailScreen() {
             ]}
             testID="button-compare"
           >
-            <Feather name="git-compare" size={16} color={colors.primary} />
+            <Feather name="columns" size={16} color={colors.primary} />
             <ThemedText style={[styles.actionBtnText, { color: colors.primary }]}>Compare</ThemedText>
           </Pressable>
         </View>

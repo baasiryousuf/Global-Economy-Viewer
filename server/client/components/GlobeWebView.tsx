@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useImperativeHandle, forwardRef } from "react";
+import React, { useRef, useCallback, useImperativeHandle, forwardRef, useMemo } from "react";
 import { StyleSheet, View, Platform } from "react-native";
 import { WebView } from "react-native-webview";
 import { useTheme } from "@/hooks/useTheme";
@@ -99,11 +99,13 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       perCapita: c.perCapita,
     }));
 
-    // NOTE: selectedCountryId is intentionally NOT baked into this string.
-    // Doing so would cause a full WebView reload (re-downloading textures) on
-    // every country tap. Marker highlight is applied imperatively via
-    // injectJavaScript / postMessage after load.
-    const globeHtml = `
+    // NOTE: neither selectedCountryId nor isDark are baked into this string.
+    // Doing so would cause a full WebView reload (re-downloading Three.js +
+    // D3 + TopoJSON from CDN) on every country tap or theme change. Both are
+    // applied imperatively via injectJavaScript / postMessage after load.
+    // The empty deps array keeps the HTML stable for the lifetime of the component.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const globeHtml = useMemo(() => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -923,7 +925,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
   </script>
 </body>
 </html>
-`;
+`, []);
 
     if (Platform.OS === "web") {
       return (

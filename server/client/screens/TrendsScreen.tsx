@@ -201,8 +201,7 @@ function RankingRow({
   isDark: boolean;
 }) {
   const val = indicator.getValue(country);
-  const isGood = indicator.higherIsBetter ? val >= 0 : val <= (indicator.key === "inflation" ? 5 : val);
-  const valueColor = rank <= 3 ? (isDark ? ChartColors[rank - 1] : ChartColors[rank - 1]) : theme.text;
+  const valueColor = rank <= 3 ? ChartColors[rank - 1] : theme.text;
 
   return (
     <Pressable

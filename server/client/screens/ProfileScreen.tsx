@@ -239,7 +239,7 @@ export default function ProfileScreen() {
           ]}
         >
           <View style={styles.compareCardInner}>
-            <Feather name="git-compare" size={24} color="#fff" />
+            <Feather name="columns" size={24} color="#fff" />
             <View style={{ flex: 1 }}>
               <ThemedText style={styles.compareCardTitle}>Compare Economies</ThemedText>
               <ThemedText style={styles.compareCardSub}>Side-by-side analysis of up to 3 countries</ThemedText>
