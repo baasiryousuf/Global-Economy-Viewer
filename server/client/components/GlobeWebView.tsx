@@ -116,7 +116,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       width: 100%; 
       height: 100%; 
       overflow: hidden; 
-      background: ${isDark ? "#0A0E14" : "#F5F7FA"}; 
+      background: transparent; 
       touch-action: none;
     }
     #globe-container { 
@@ -239,7 +239,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setClearColor(isDark ? 0x0A0E14 : 0xF5F7FA, 1);
+      renderer.setClearColor(0x000000, 0);
       container.appendChild(renderer.domElement);
 
       await createEarth();
