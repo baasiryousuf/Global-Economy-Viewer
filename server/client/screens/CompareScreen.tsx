@@ -268,7 +268,7 @@ export default function CompareScreen() {
 
         <Animated.View entering={FadeInDown.duration(350).delay(80).springify()} style={styles.chartCard}>
           <View style={[styles.chartBg, { backgroundColor: theme.surface }]}>
-            <ThemedText style={styles.chartTitle}>GDP Trend Comparison (2010–2024)</ThemedText>
+            <ThemedText style={styles.chartTitle}>GDP Trend Comparison (2010–2025)</ThemedText>
             <MultiLineChart selected={selected} colors={colors} isDark={isDark} />
           </View>
         </Animated.View>

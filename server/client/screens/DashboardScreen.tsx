@@ -282,7 +282,7 @@ export default function DashboardScreen() {
       {/* ── World Snapshot ── */}
       <Animated.View entering={FadeInDown.delay(60).duration(380)} style={styles.section}>
         <View style={styles.kpiRow}>
-          <KPICard label="World GDP" value={worldGdpStr} sub="2024 nominal" icon="globe" color={colors.primary} theme={theme} />
+          <KPICard label="World GDP" value={worldGdpStr} sub="2025 nominal" icon="globe" color={colors.primary} theme={theme} />
           <KPICard
             label="Avg Growth"
             value={`${avgGrowth >= 0 ? "+" : ""}${avgGrowth.toFixed(1)}%`}
@@ -304,7 +304,7 @@ export default function DashboardScreen() {
 
       {/* ── Growth Leaders ── */}
       <Animated.View entering={FadeInDown.delay(100).duration(380)} style={styles.section}>
-        <SectionHeader title="Fastest Growing Economies" subtitle="Ranked by 2024 GDP growth rate" color={colors.success} />
+        <SectionHeader title="Fastest Growing Economies" subtitle="Ranked by 2025 GDP growth rate" color={colors.success} />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -368,7 +368,7 @@ export default function DashboardScreen() {
 
       {/* ── GDP Rankings ── */}
       <Animated.View entering={FadeInDown.delay(220).duration(380)} style={styles.section}>
-        <SectionHeader title="GDP Rankings" subtitle="Top 10 economies by 2024 nominal GDP" color={colors.primary} />
+        <SectionHeader title="GDP Rankings" subtitle="Top 10 economies by 2025 nominal GDP" color={colors.primary} />
         {topGdp.map((c, i) => (
           <RankingRow
             key={c.id}
