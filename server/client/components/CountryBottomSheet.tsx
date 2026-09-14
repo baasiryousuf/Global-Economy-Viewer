@@ -167,8 +167,11 @@ export function CountryBottomSheet({
   return (
     // pointerEvents="none" when hidden so the invisible sheet never blocks globe touches
     <Animated.View
-      style={[styles.container, { bottom: 0 }, animatedStyle]}
-      pointerEvents={isVisible ? "auto" : "none"}
+      style={[
+        styles.container,
+        { bottom: 0, pointerEvents: isVisible ? "auto" : "none" },
+        animatedStyle,
+      ]}
     >
       {Platform.OS === "ios" ? (
         <BlurView

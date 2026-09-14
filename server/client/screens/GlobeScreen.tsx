@@ -219,8 +219,10 @@ export default function GlobeScreen() {
 
       {/* Hint pill */}
       <View
-        style={[styles.hintContainer, { top: headerHeight + Spacing.md }]}
-        pointerEvents="none"
+        style={[
+          styles.hintContainer,
+          { top: headerHeight + Spacing.md, pointerEvents: "none" },
+        ]}
       >
         <View style={styles.hintWrap}>
           {Platform.OS === "ios" ? (
@@ -247,13 +249,12 @@ export default function GlobeScreen() {
       {/* Metric selector chips row */}
       <View
         style={[styles.metricRow, { bottom: tabBarHeight + Spacing.sm }]}
-        pointerEvents="box-none"
       >
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={{ pointerEvents: "box-none" }}
           contentContainerStyle={styles.metricScroll}
-          pointerEvents="box-none"
         >
           {METRICS.map((m) => (
             <MetricChip
