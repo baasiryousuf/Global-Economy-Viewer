@@ -358,7 +358,7 @@ export default function DashboardScreen() {
 
       {/* ── Smart Insights ── */}
       <Animated.View entering={FadeInDown.delay(180).duration(380)} style={styles.section}>
-        <SectionHeader title="Smart Insights" subtitle="Derived from live economic indicators" color={colors.accent} />
+      <SectionHeader title="Smart Insights" subtitle="Signals from current economic indicators" color={colors.accent} />
         <View style={styles.insightGrid}>
           {insights.map((ins, i) => (
             <InsightCard key={i} insight={ins} theme={theme} />

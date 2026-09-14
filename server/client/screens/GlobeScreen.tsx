@@ -205,8 +205,8 @@ export default function GlobeScreen() {
 
   const activeMetric = METRICS.find((m) => m.key === metricKey);
   const hintText = metricKey === "none"
-    ? "Drag to spin  ·  Pinch to zoom  ·  Tap a marker"
-    : `Coloring by ${activeMetric?.label ?? ""}  ·  Tap a marker`;
+    ? "Drag to explore  ·  Pinch to zoom  ·  Tap a country"
+    : `Showing ${activeMetric?.label ?? "metric"}  ·  Tap a country`;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>

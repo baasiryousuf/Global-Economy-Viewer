@@ -153,6 +153,73 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
+    #globe-fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 32px;
+      text-align: center;
+      color: ${isDark ? "#E8EAF0" : "#0F1419"};
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .fallback-globe {
+      position: relative;
+      width: 188px;
+      height: 188px;
+      margin-bottom: 26px;
+      overflow: hidden;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 28%, rgba(114, 202, 255, 0.95) 0 3%, rgba(67, 160, 71, 0.9) 4% 9%, transparent 10%),
+        radial-gradient(circle at 68% 58%, rgba(57, 157, 232, 0.8) 0 4%, rgba(46, 125, 50, 0.78) 5% 13%, transparent 14%),
+        radial-gradient(circle at 50% 42%, #1669ad 0%, #0b2d55 56%, #061326 100%);
+      box-shadow:
+        inset -24px -18px 36px rgba(0, 0, 0, 0.48),
+        inset 14px 10px 26px rgba(111, 205, 255, 0.22),
+        0 0 0 1px rgba(116, 193, 255, 0.34),
+        0 18px 44px rgba(21, 101, 192, 0.24);
+    }
+    .fallback-globe::before {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 27px, rgba(135, 211, 255, 0.26) 28px 29px, transparent 30px 56px),
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(135, 211, 255, 0.2) 28px 29px, transparent 30px 56px);
+      border-radius: 50%;
+      transform: rotate(-18deg) skewX(-8deg);
+      opacity: 0.7;
+    }
+    .fallback-globe::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(167, 224, 255, 0.26);
+      border-radius: 50%;
+      box-shadow: inset 10px 0 18px rgba(116, 193, 255, 0.12);
+    }
+    .fallback-kicker {
+      margin-bottom: 8px;
+      color: ${isDark ? "#72CAFF" : "#1565C0"};
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+    }
+    .fallback-title {
+      margin-bottom: 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .fallback-message {
+      max-width: 270px;
+      color: ${isDark ? "#9BA3B4" : "#5C6370"};
+      font-size: 13px;
+      line-height: 19px;
+    }
     #tooltip {
       position: absolute;
       pointer-events: none;
@@ -179,6 +246,12 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     <div id="loading">
       <div class="spinner"></div>
       Loading Earth...
+    </div>
+    <div id="globe-fallback" aria-live="polite">
+      <div class="fallback-globe"></div>
+      <div class="fallback-kicker">GLOBAL ECONOMY</div>
+      <div class="fallback-title">Explore the world economy</div>
+      <div class="fallback-message">Interactive globe graphics are unavailable in this preview. Use Countries or Markets to browse the data.</div>
     </div>
   </div>
   <div id="tooltip"></div>
@@ -220,6 +293,24 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       if (loading) loading.style.display = 'none';
     }
 
+    function showFallback() {
+      hideLoading();
+      const fallback = document.getElementById('globe-fallback');
+      if (fallback) fallback.style.display = 'flex';
+    }
+
+    function supportsWebGL() {
+      try {
+        const canvas = document.createElement('canvas');
+        return Boolean(
+          window.WebGLRenderingContext &&
+          (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
+        );
+      } catch {
+        return false;
+      }
+    }
+
     function onTextureLoad() {
       texturesLoaded++;
       if (texturesLoaded >= totalTextures) {
@@ -232,11 +323,21 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       const width = container.clientWidth;
       const height = container.clientHeight;
 
+      if (!supportsWebGL()) {
+        showFallback();
+        return;
+      }
+
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
       camera.position.z = DEFAULT_ZOOM;
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch {
+        showFallback();
+        return;
+      }
       renderer.setSize(width, height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setClearColor(0x000000, 0);

@@ -193,7 +193,7 @@ export default function DataExplorerScreen() {
           onChangeText={setSearch}
           onFocus={() => setSearchFocused(true)}
           onBlur={() => setSearchFocused(false)}
-          placeholder="Search countries, regions..."
+          placeholder="Search countries or regions"
           placeholderTextColor={theme.textSecondary}
           style={[styles.searchInput, { color: theme.text }]}
           testID="input-search"

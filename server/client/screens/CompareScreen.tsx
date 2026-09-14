@@ -372,7 +372,7 @@ export default function CompareScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search country..."
+              placeholder="Search countries"
               placeholderTextColor={theme.textSecondary}
               style={[styles.searchInput, { color: theme.text }]}
               autoFocus
