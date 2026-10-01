@@ -41,7 +41,9 @@ function StatItem({ label, value, color, icon }: StatItemProps) {
   const { theme } = useTheme();
   return (
     <View style={styles.statItem}>
-      <View style={[styles.statIconContainer, { backgroundColor: color + "20" }]}>
+      <View
+        style={[styles.statIconContainer, { backgroundColor: color + "20" }]}
+      >
         <Feather name={icon} size={14} color={color} />
       </View>
       <View style={styles.statContent}>
@@ -85,12 +87,22 @@ export function CountryBottomSheet({
   const colors = isDark ? Colors.dark : Colors.light;
 
   const sheetContent = (
-    <View style={[styles.sheetInner, { paddingBottom: Math.max(insets.bottom, 24) + 48 }]}>
+    <View
+      style={[
+        styles.sheetInner,
+        { paddingBottom: Math.max(insets.bottom, 24) + 48 },
+      ]}
+    >
       <View style={styles.handle} />
 
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <View style={[styles.flagContainer, { backgroundColor: theme.backgroundSecondary }]}>
+          <View
+            style={[
+              styles.flagContainer,
+              { backgroundColor: theme.backgroundSecondary },
+            ]}
+          >
             <ThemedText style={styles.flagText}>{country.flag}</ThemedText>
           </View>
           <View style={styles.headerInfo}>
@@ -104,7 +116,10 @@ export function CountryBottomSheet({
           onPress={onClose}
           style={({ pressed }) => [
             styles.closeButton,
-            { backgroundColor: theme.backgroundSecondary, opacity: pressed ? 0.7 : 1 },
+            {
+              backgroundColor: theme.backgroundSecondary,
+              opacity: pressed ? 0.7 : 1,
+            },
           ]}
         >
           <Feather name="x" size={18} color={theme.text} />
@@ -140,7 +155,9 @@ export function CountryBottomSheet({
           label="Fiscal Balance"
           value={`${country.fiscalDeficit > 0 ? "+" : ""}${country.fiscalDeficit}%`}
           color={country.fiscalDeficit >= 0 ? colors.success : colors.error}
-          icon={country.fiscalDeficit >= 0 ? "arrow-up-right" : "arrow-down-right"}
+          icon={
+            country.fiscalDeficit >= 0 ? "arrow-up-right" : "arrow-down-right"
+          }
         />
         <StatItem
           label="GDP Growth"
@@ -158,7 +175,9 @@ export function CountryBottomSheet({
         ]}
         testID="button-view-details"
       >
-        <ThemedText style={styles.detailsButtonText}>View Full Details</ThemedText>
+        <ThemedText style={styles.detailsButtonText}>
+          View Full Details
+        </ThemedText>
         <Feather name="arrow-right" size={18} color="#FFFFFF" />
       </Pressable>
     </View>
@@ -179,7 +198,11 @@ export function CountryBottomSheet({
           tint={isDark ? "dark" : "light"}
           style={[
             styles.blurContainer,
-            { backgroundColor: isDark ? "rgba(26, 31, 41, 0.85)" : "rgba(255, 255, 255, 0.85)" },
+            {
+              backgroundColor: isDark
+                ? "rgba(26, 31, 41, 0.85)"
+                : "rgba(255, 255, 255, 0.85)",
+            },
           ]}
         >
           {sheetContent}

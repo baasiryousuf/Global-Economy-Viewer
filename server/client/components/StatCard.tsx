@@ -14,7 +14,13 @@ interface StatCardProps {
   subtitle?: string;
 }
 
-export function StatCard({ label, value, icon, color, subtitle }: StatCardProps) {
+export function StatCard({
+  label,
+  value,
+  icon,
+  color,
+  subtitle,
+}: StatCardProps) {
   const { theme } = useTheme();
 
   return (

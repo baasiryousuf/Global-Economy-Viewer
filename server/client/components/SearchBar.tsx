@@ -11,12 +11,21 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export function SearchBar({ value, onChangeText, placeholder = "Search..." }: SearchBarProps) {
+export function SearchBar({
+  value,
+  onChangeText,
+  placeholder = "Search...",
+}: SearchBarProps) {
   const { theme } = useTheme();
 
   return (
     <View style={[styles.container, { backgroundColor: theme.surface }]}>
-      <Feather name="search" size={18} color={theme.textSecondary} style={styles.icon} />
+      <Feather
+        name="search"
+        size={18}
+        color={theme.textSecondary}
+        style={styles.icon}
+      />
       <TextInput
         style={[styles.input, { color: theme.text }]}
         value={value}
@@ -30,7 +39,10 @@ export function SearchBar({ value, onChangeText, placeholder = "Search..." }: Se
       {value.length > 0 ? (
         <Pressable
           onPress={() => onChangeText("")}
-          style={({ pressed }) => [styles.clearButton, { opacity: pressed ? 0.6 : 1 }]}
+          style={({ pressed }) => [
+            styles.clearButton,
+            { opacity: pressed ? 0.6 : 1 },
+          ]}
           testID="button-clear-search"
         >
           <Feather name="x-circle" size={18} color={theme.textSecondary} />

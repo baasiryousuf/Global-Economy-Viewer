@@ -1,4 +1,10 @@
-import React, { useRef, useCallback, useImperativeHandle, forwardRef, useMemo } from "react";
+import React, {
+  useRef,
+  useCallback,
+  useImperativeHandle,
+  forwardRef,
+  useMemo,
+} from "react";
 import { StyleSheet, View, Platform } from "react-native";
 import { WebView } from "react-native-webview";
 import { useTheme } from "@/hooks/useTheme";
@@ -8,7 +14,9 @@ export interface GlobeWebViewHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   resetZoom: () => void;
-  setMetric: (payload: { values: Record<string, number>; invert: boolean } | null) => void;
+  setMetric: (
+    payload: { values: Record<string, number>; invert: boolean } | null,
+  ) => void;
 }
 
 interface GlobeWebViewProps {
@@ -30,7 +38,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         try {
           iframeRef.current?.contentWindow?.postMessage(
             { type: "globeCommand", command },
-            "*"
+            "*",
           );
         } catch {}
       } else {
@@ -46,7 +54,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         try {
           iframeRef.current?.contentWindow?.postMessage(
             { type: "globeCommand", command: fn, arg },
-            "*"
+            "*",
           );
         } catch {}
       } else {
@@ -72,7 +80,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         resetZoom: () => sendCommand("globeResetZoom"),
         setMetric: (payload) => sendCommandWithArg("globeSetMetric", payload),
       }),
-      [sendCommand, sendCommandWithArg]
+      [sendCommand, sendCommandWithArg],
     );
 
     const handleMessage = useCallback(
@@ -87,7 +95,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
           console.error("Error parsing WebView message:", e);
         }
       },
-      [onCountrySelect]
+      [onCountrySelect],
     );
 
     const countryData = countries.map((c) => ({
@@ -105,7 +113,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     // applied imperatively via injectJavaScript / postMessage after load.
     // The empty deps array keeps the HTML stable for the lifetime of the component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const globeHtml = useMemo(() => `
+    const globeHtml = useMemo(
+      () => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -1026,11 +1035,15 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
   </script>
 </body>
 </html>
-`, []);
+`,
+      [],
+    );
 
     if (Platform.OS === "web") {
       return (
-        <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+        <View
+          style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+        >
           <iframe
             ref={iframeRef}
             srcDoc={globeHtml}
@@ -1042,7 +1055,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
               window.addEventListener("message", (e: MessageEvent) => {
                 if (e.source === w && e.data?.type === "countrySelected") {
                   const country = countries.find(
-                    (c) => c.code === e.data.countryCode
+                    (c) => c.code === e.data.countryCode,
                   );
                   onCountrySelect(country || null);
                 }
@@ -1058,7 +1071,9 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     }
 
     return (
-      <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      <View
+        style={[styles.container, { backgroundColor: theme.backgroundRoot }]}
+      >
         <WebView
           ref={webViewRef}
           source={{ html: globeHtml }}
@@ -1068,7 +1083,10 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
           onMessage={handleMessage}
           onLoadEnd={() => {
             // Re-apply pause state once WebView is ready
-            setTimeout(() => sendCommand(paused ? "globePause" : "globeResume"), 100);
+            setTimeout(
+              () => sendCommand(paused ? "globePause" : "globeResume"),
+              100,
+            );
           }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
@@ -1078,7 +1096,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         />
       </View>
     );
-  }
+  },
 );
 
 GlobeWebView.displayName = "GlobeWebView";

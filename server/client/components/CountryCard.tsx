@@ -23,7 +23,13 @@ interface CountryCardProps {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function CountryCard({ country, onPress, rank, isFavorite, sortKey }: CountryCardProps) {
+export function CountryCard({
+  country,
+  onPress,
+  rank,
+  isFavorite,
+  sortKey,
+}: CountryCardProps) {
   const { theme, isDark } = useTheme();
   const colors = isDark ? Colors.dark : Colors.light;
   const scale = useSharedValue(1);
@@ -45,9 +51,12 @@ export function CountryCard({ country, onPress, rank, isFavorite, sortKey }: Cou
   const growthColor = country.gdpGrowth >= 0 ? colors.success : colors.error;
 
   const getSecondaryLabel = () => {
-    if (sortKey === "inflation") return `${country.inflation.toFixed(1)}% inflation`;
-    if (sortKey === "unemployment") return `${country.unemployment.toFixed(1)}% unemp.`;
-    if (sortKey === "gdpGrowth") return `${country.gdpGrowth > 0 ? "+" : ""}${country.gdpGrowth.toFixed(1)}% growth`;
+    if (sortKey === "inflation")
+      return `${country.inflation.toFixed(1)}% inflation`;
+    if (sortKey === "unemployment")
+      return `${country.unemployment.toFixed(1)}% unemp.`;
+    if (sortKey === "gdpGrowth")
+      return `${country.gdpGrowth > 0 ? "+" : ""}${country.gdpGrowth.toFixed(1)}% growth`;
     if (sortKey === "hdi") return `HDI ${country.hdi.toFixed(3)}`;
     return country.perCapitaFormatted;
   };
@@ -57,18 +66,37 @@ export function CountryCard({ country, onPress, rank, isFavorite, sortKey }: Cou
       onPress={() => onPress(country)}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
-      style={[styles.container, { backgroundColor: theme.surface }, animatedStyle]}
+      style={[
+        styles.container,
+        { backgroundColor: theme.surface },
+        animatedStyle,
+      ]}
       testID={`card-country-${country.id}`}
     >
       {rank !== undefined ? (
-        <View style={[styles.rankBadge, { backgroundColor: rank <= 3 ? regionColor + "25" : theme.backgroundSecondary }]}>
-          <ThemedText style={[styles.rankText, { color: rank <= 3 ? regionColor : theme.textSecondary }]}>
+        <View
+          style={[
+            styles.rankBadge,
+            {
+              backgroundColor:
+                rank <= 3 ? regionColor + "25" : theme.backgroundSecondary,
+            },
+          ]}
+        >
+          <ThemedText
+            style={[
+              styles.rankText,
+              { color: rank <= 3 ? regionColor : theme.textSecondary },
+            ]}
+          >
             {rank}
           </ThemedText>
         </View>
       ) : null}
 
-      <View style={[styles.flagContainer, { backgroundColor: regionColor + "15" }]}>
+      <View
+        style={[styles.flagContainer, { backgroundColor: regionColor + "15" }]}
+      >
         <ThemedText style={styles.flagText}>{country.flag}</ThemedText>
       </View>
 
@@ -78,17 +106,36 @@ export function CountryCard({ country, onPress, rank, isFavorite, sortKey }: Cou
             {country.name}
           </ThemedText>
           {isFavorite ? (
-            <Feather name="star" size={12} color={colors.warning} style={styles.starIcon} />
+            <Feather
+              name="star"
+              size={12}
+              color={colors.warning}
+              style={styles.starIcon}
+            />
           ) : null}
         </View>
         <View style={styles.subRow}>
           <View style={[styles.regionDot, { backgroundColor: regionColor }]} />
-          <ThemedText style={[styles.region, { color: theme.textSecondary }]} numberOfLines={1}>
+          <ThemedText
+            style={[styles.region, { color: theme.textSecondary }]}
+            numberOfLines={1}
+          >
             {country.region}
           </ThemedText>
-          <View style={[styles.incomePill, { backgroundColor: theme.backgroundSecondary }]}>
-            <ThemedText style={[styles.incomePillText, { color: theme.textTertiary }]}>
-              {country.incomeGroup === "Lower-Middle" ? "L-Mid" : country.incomeGroup === "Upper-Middle" ? "U-Mid" : country.incomeGroup}
+          <View
+            style={[
+              styles.incomePill,
+              { backgroundColor: theme.backgroundSecondary },
+            ]}
+          >
+            <ThemedText
+              style={[styles.incomePillText, { color: theme.textTertiary }]}
+            >
+              {country.incomeGroup === "Lower-Middle"
+                ? "L-Mid"
+                : country.incomeGroup === "Upper-Middle"
+                  ? "U-Mid"
+                  : country.incomeGroup}
             </ThemedText>
           </View>
         </View>
@@ -105,7 +152,9 @@ export function CountryCard({ country, onPress, rank, isFavorite, sortKey }: Cou
           <ThemedText style={[styles.gdpValue, { color: theme.text }]}>
             {country.gdpFormatted}
           </ThemedText>
-          <ThemedText style={[styles.perCapita, { color: theme.textSecondary }]}>
+          <ThemedText
+            style={[styles.perCapita, { color: theme.textSecondary }]}
+          >
             {getSecondaryLabel()}
           </ThemedText>
         </View>

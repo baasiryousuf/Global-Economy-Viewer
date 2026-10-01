@@ -32,7 +32,10 @@ export function MiniSparkline({
     const ys = (v: number) => pad.top + h - ((v - min) / range) * h;
 
     const lp = data
-      .map((v, i) => `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(v).toFixed(1)}`)
+      .map(
+        (v, i) =>
+          `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(v).toFixed(1)}`,
+      )
       .join(" ");
 
     const ap =
@@ -56,9 +59,7 @@ export function MiniSparkline({
             </LinearGradient>
           </Defs>
         ) : null}
-        {showGradient ? (
-          <Path d={areaPath} fill={`url(#sg-${color})`} />
-        ) : null}
+        {showGradient ? <Path d={areaPath} fill={`url(#sg-${color})`} /> : null}
         <Path
           d={linePath}
           stroke={color}

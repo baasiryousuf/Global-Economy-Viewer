@@ -18,9 +18,10 @@ export async function toggleFavorite(countryId: string): Promise<string[]> {
   try {
     const current = await getFavorites();
     const idx = current.indexOf(countryId);
-    const next = idx >= 0
-      ? current.filter((id) => id !== countryId)
-      : [countryId, ...current];
+    const next =
+      idx >= 0
+        ? current.filter((id) => id !== countryId)
+        : [countryId, ...current];
     await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
     return next;
   } catch {

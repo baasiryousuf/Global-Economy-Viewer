@@ -32,10 +32,10 @@ export function SkeletonLoader({
     opacity.value = withRepeat(
       withSequence(
         withTiming(0.7, { duration: 800, easing: Easing.inOut(Easing.ease) }),
-        withTiming(0.3, { duration: 800, easing: Easing.inOut(Easing.ease) })
+        withTiming(0.3, { duration: 800, easing: Easing.inOut(Easing.ease) }),
       ),
       -1,
-      false
+      false,
     );
   }, []);
 
@@ -63,21 +63,24 @@ export function CountryCardSkeleton() {
   const { theme } = useTheme();
 
   return (
-    <View
-      style={[
-        styles.cardContainer,
-        { backgroundColor: theme.surface },
-      ]}
-    >
+    <View style={[styles.cardContainer, { backgroundColor: theme.surface }]}>
       <View style={styles.leftSection}>
         <SkeletonLoader width={44} height={44} borderRadius={BorderRadius.sm} />
         <View style={styles.textSection}>
-          <SkeletonLoader width={120} height={16} style={{ marginBottom: Spacing.xs }} />
+          <SkeletonLoader
+            width={120}
+            height={16}
+            style={{ marginBottom: Spacing.xs }}
+          />
           <SkeletonLoader width={80} height={14} />
         </View>
       </View>
       <View style={styles.rightSection}>
-        <SkeletonLoader width={70} height={16} style={{ marginBottom: Spacing.xs }} />
+        <SkeletonLoader
+          width={70}
+          height={16}
+          style={{ marginBottom: Spacing.xs }}
+        />
         <SkeletonLoader width={60} height={14} />
       </View>
     </View>

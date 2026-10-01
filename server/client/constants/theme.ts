@@ -83,19 +83,19 @@ export const ChartColors = [
 
 export const RegionColors: Record<string, string> = {
   "North America": "#3B82F6",
-  "Europe": "#A78BFA",
-  "Asia": "#F59E0B",
+  Europe: "#A78BFA",
+  Asia: "#F59E0B",
   "South America": "#10B981",
-  "Africa": "#EF4444",
+  Africa: "#EF4444",
   "Middle East": "#F97316",
-  "Oceania": "#06B6D4",
+  Oceania: "#06B6D4",
 };
 
 export const IncomeColors: Record<string, string> = {
-  "High": "#3B82F6",
+  High: "#3B82F6",
   "Upper-Middle": "#10B981",
   "Lower-Middle": "#F59E0B",
-  "Low": "#EF4444",
+  Low: "#EF4444",
 };
 
 export const Spacing = {
@@ -198,7 +198,8 @@ export const Fonts = Platform.select({
   web: {
     sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
+    rounded:
+      "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });

@@ -51,9 +51,24 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
     return (
       <View style={[styles.container, { backgroundColor: theme.surface }]}>
         <ThemedText style={styles.title}>{title}</ThemedText>
-        <View style={{ height: 120, alignItems: "center", justifyContent: "center", gap: 8 }}>
-          <Feather name="bar-chart-2" size={28} color={theme.textSecondary as string} />
-          <ThemedText style={{ fontSize: 13, color: theme.textSecondary as string }}>No history data available</ThemedText>
+        <View
+          style={{
+            height: 120,
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+          }}
+        >
+          <Feather
+            name="bar-chart-2"
+            size={28}
+            color={theme.textSecondary as string}
+          />
+          <ThemedText
+            style={{ fontSize: 13, color: theme.textSecondary as string }}
+          >
+            No history data available
+          </ThemedText>
         </View>
       </View>
     );
@@ -61,10 +76,18 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
 
   // ── Geometry (memoised — never changes during scrubbing) ───────────────────
   const {
-    width, height, chartW, chartH,
-    xScale, yScale, yPositions,
-    linePath, areaPath, labelStep,
-    minV, maxV,
+    width,
+    height,
+    chartW,
+    chartH,
+    xScale,
+    yScale,
+    yPositions,
+    linePath,
+    areaPath,
+    labelStep,
+    minV,
+    maxV,
   } = useMemo(() => {
     const screenW = Dimensions.get("window").width;
     const w = screenW - Spacing.lg * 4;
@@ -77,12 +100,16 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
     const maxVal = Math.max(...vals) * 1.08;
 
     const xs = (i: number) => PAD.left + (i / (data.length - 1)) * cW;
-    const ys = (v: number) => PAD.top + cH - ((v - minVal) / (maxVal - minVal)) * cH;
+    const ys = (v: number) =>
+      PAD.top + cH - ((v - minVal) / (maxVal - minVal)) * cH;
 
     const yp = data.map((d) => ys(d.value));
 
     const lp = data
-      .map((d, i) => `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(d.value).toFixed(1)}`)
+      .map(
+        (d, i) =>
+          `${i === 0 ? "M" : "L"} ${xs(i).toFixed(1)} ${ys(d.value).toFixed(1)}`,
+      )
       .join(" ");
     const ap =
       lp +
@@ -90,12 +117,18 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
       ` L ${PAD.left.toFixed(1)} ${(PAD.top + cH).toFixed(1)} Z`;
 
     return {
-      width: w, height: h, chartW: cW, chartH: cH,
-      xScale: xs, yScale: ys,
+      width: w,
+      height: h,
+      chartW: cW,
+      chartH: cH,
+      xScale: xs,
+      yScale: ys,
       yPositions: yp,
-      linePath: lp, areaPath: ap,
+      linePath: lp,
+      areaPath: ap,
       labelStep: Math.ceil(data.length / 7),
-      minV: minVal, maxV: maxVal,
+      minV: minVal,
+      maxV: maxVal,
     };
   }, [data]);
 
@@ -105,7 +138,7 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
         y: PAD.top + chartH * (1 - r),
         v: minV + (maxV - minV) * r,
       })),
-    [chartH, minV, maxV]
+    [chartH, minV, maxV],
   );
 
   // ── Shared values (UI thread) ──────────────────────────────────────────────
@@ -122,17 +155,19 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
   // Derived: nearest integer index (snaps to actual data point)
   const snappedIdx = useDerivedValue(() => {
     const frac = (scrubX.value - PAD.left) / chartW;
-    return Math.round(Math.max(0, Math.min(data.length - 1, frac * (data.length - 1))));
+    return Math.round(
+      Math.max(0, Math.min(data.length - 1, frac * (data.length - 1))),
+    );
   });
 
   // Derived: pixel X of snapped point (stays in sync on UI thread)
   const snappedPxX = useDerivedValue(
-    () => PAD.left + (snappedIdx.value / (data.length - 1)) * chartW
+    () => PAD.left + (snappedIdx.value / (data.length - 1)) * chartW,
   );
 
   // Derived: pixel Y of snapped point — yPositions array captured from closure
   const snappedPxY = useDerivedValue(
-    () => yPositions[snappedIdx.value] ?? PAD.top
+    () => yPositions[snappedIdx.value] ?? PAD.top,
   );
 
   // Update React state only when the snapped index actually changes
@@ -144,7 +179,7 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
         valuePop.value = withSpring(1, { damping: 14, stiffness: 240 });
         runOnJS(setSelectedIndex)(curr);
       }
-    }
+    },
   );
 
   // ── Gesture (all on UI thread) ─────────────────────────────────────────────
@@ -158,7 +193,10 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
       scrubX.value = Math.max(PAD.left, Math.min(PAD.left + chartW, e.x));
     })
     .onFinalize(() => {
-      active.value = withTiming(0, { duration: 350, easing: Easing.out(Easing.cubic) });
+      active.value = withTiming(0, {
+        duration: 350,
+        easing: Easing.out(Easing.cubic),
+      });
     });
 
   // ── Animated styles for overlay Views ─────────────────────────────────────
@@ -279,12 +317,20 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             {gridRows.map(({ y, v }, i) => (
               <React.Fragment key={i}>
                 <Line
-                  x1={PAD.left} y1={y} x2={width - PAD.right} y2={y}
-                  stroke={gridColor} strokeWidth={0.8} strokeDasharray="4,4"
+                  x1={PAD.left}
+                  y1={y}
+                  x2={width - PAD.right}
+                  y2={y}
+                  stroke={gridColor}
+                  strokeWidth={0.8}
+                  strokeDasharray="4,4"
                 />
                 <SvgText
-                  x={PAD.left - 6} y={y + 4}
-                  fontSize={9} fill={labelColor} textAnchor="end"
+                  x={PAD.left - 6}
+                  y={y + 4}
+                  fontSize={9}
+                  fill={labelColor}
+                  textAnchor="end"
                 >
                   {formatCurrency(v)}
                 </SvgText>
@@ -297,30 +343,42 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             {/* Line */}
             <Path
               d={linePath}
-              stroke={primary} strokeWidth={2}
-              fill="none" strokeLinecap="round" strokeLinejoin="round"
+              stroke={primary}
+              strokeWidth={2}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
 
             {/* Dim dots for all data points */}
             {data.map((d, i) => (
               <Circle
                 key={d.year}
-                cx={xScale(i)} cy={yScale(d.value)}
+                cx={xScale(i)}
+                cy={yScale(d.value)}
                 r={2.5}
                 fill={theme.surface}
-                stroke={primary} strokeWidth={1.2} opacity={0.38}
+                stroke={primary}
+                strokeWidth={1.2}
+                opacity={0.38}
               />
             ))}
 
             {/* X-axis labels — re-renders on selectedIndex change (fast, ~15 updates max) */}
             {data.map((d, i) => {
               const isSel = i === selectedIndex;
-              if (!isSel && i % labelStep !== 0 && i !== 0 && i !== data.length - 1)
+              if (
+                !isSel &&
+                i % labelStep !== 0 &&
+                i !== 0 &&
+                i !== data.length - 1
+              )
                 return null;
               return (
                 <SvgText
                   key={d.year}
-                  x={xScale(i)} y={height - 6}
+                  x={xScale(i)}
+                  y={height - 6}
                   fontSize={isSel ? 11 : 9}
                   fontWeight={isSel ? "700" : "400"}
                   fill={isSel ? primary : labelColor}
@@ -332,7 +390,13 @@ export function GDPChart({ data, title = "GDP History" }: GDPChartProps) {
             })}
 
             {/* Transparent full-area touch target */}
-            <Rect x={PAD.left} y={0} width={chartW} height={height} fill="transparent" />
+            <Rect
+              x={PAD.left}
+              y={0}
+              width={chartW}
+              height={height}
+              fill="transparent"
+            />
           </Svg>
 
           {/* ── Animated overlay — driven by UI thread shared values ── */}

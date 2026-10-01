@@ -12,7 +12,11 @@ interface EmptyStateProps {
   message?: string;
 }
 
-export function EmptyState({ icon = "globe", title, message }: EmptyStateProps) {
+export function EmptyState({
+  icon = "globe",
+  title,
+  message,
+}: EmptyStateProps) {
   const { theme } = useTheme();
 
   return (
