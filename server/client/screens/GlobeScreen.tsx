@@ -250,8 +250,8 @@ export default function GlobeScreen() {
   const activeMetric = METRICS.find((m) => m.key === metricKey);
   const hintText =
     metricKey === "none"
-      ? "Drag to explore  ·  Pinch to zoom  ·  Tap a country"
-      : `Showing ${activeMetric?.label ?? "metric"}  ·  Tap a country`;
+      ? "Drag to rotate  ·  Two fingers to adjust  ·  Tap a country"
+      : `Showing ${activeMetric?.label ?? "metric"}  ·  Two fingers to adjust`;
 
   return (
     <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>

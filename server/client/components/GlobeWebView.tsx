@@ -280,6 +280,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     let autoRotate = true;
     let targetRotation = { x: 0, y: 0 };
     let currentRotation = { x: 0, y: 0 };
+    let targetRoll = 23.5 * (Math.PI / 180);
+    let currentRoll = targetRoll;
 
     const MIN_ZOOM = 1.6;
     const MAX_ZOOM = 6.0;
@@ -289,6 +291,8 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
 
     let pinchStartDistance = 0;
     let pinchStartZoom = DEFAULT_ZOOM;
+    let previousTouchCenter = { x: 0, y: 0 };
+    let previousTouchAngle = 0;
     let touchMoved = false;
     let touchStartTime = 0;
     let touchStartPos = { x: 0, y: 0 };
@@ -785,6 +789,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       clearTimeout(window._autoRotateTimer);
       targetRotation.x = currentRotation.x;
       targetRotation.y = currentRotation.y;
+      targetRoll = currentRoll;
     };
 
     window.globeResume = function() {
@@ -799,6 +804,35 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
       return Math.sqrt(dx * dx + dy * dy);
     }
 
+    function getTouchCenter(t1, t2) {
+      return {
+        x: (t1.clientX + t2.clientX) / 2,
+        y: (t1.clientY + t2.clientY) / 2,
+      };
+    }
+
+    function getTouchAngle(t1, t2) {
+      return Math.atan2(t2.clientY - t1.clientY, t2.clientX - t1.clientX);
+    }
+
+    function normalizeAngleDelta(angle) {
+      while (angle > Math.PI) angle -= Math.PI * 2;
+      while (angle < -Math.PI) angle += Math.PI * 2;
+      return angle;
+    }
+
+    function beginTwoFingerGesture(touches) {
+      const first = touches[0];
+      const second = touches[1];
+      isDragging = true;
+      autoRotate = false;
+      touchMoved = true;
+      pinchStartDistance = distance(first, second);
+      pinchStartZoom = targetZoom;
+      previousTouchCenter = getTouchCenter(first, second);
+      previousTouchAngle = getTouchAngle(first, second);
+    }
+
     function onTouchStart(e) {
       e.preventDefault();
       hideTooltip();
@@ -810,21 +844,33 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         touchStartTime = Date.now();
         touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      } else if (e.touches.length === 2) {
-        isDragging = false;
-        autoRotate = false;
-        pinchStartDistance = distance(e.touches[0], e.touches[1]);
-        pinchStartZoom = targetZoom;
+      } else if (e.touches.length >= 2) {
+        beginTwoFingerGesture(e.touches);
       }
     }
 
     function onTouchMove(e) {
       e.preventDefault();
 
-      if (e.touches.length === 2 && pinchStartDistance > 0) {
-        const newDist = distance(e.touches[0], e.touches[1]);
+      if (e.touches.length >= 2 && pinchStartDistance > 0) {
+        const first = e.touches[0];
+        const second = e.touches[1];
+        const newDist = distance(first, second);
         const ratio = pinchStartDistance / newDist;
         targetZoom = clampZoom(pinchStartZoom * ratio);
+        const center = getTouchCenter(first, second);
+        const sens = 0.005 * (currentZoom / DEFAULT_ZOOM);
+        targetRotation.y += (center.x - previousTouchCenter.x) * sens;
+        targetRotation.x += (center.y - previousTouchCenter.y) * sens;
+        targetRotation.x = Math.max(
+          -Math.PI / 2,
+          Math.min(Math.PI / 2, targetRotation.x),
+        );
+        const angle = getTouchAngle(first, second);
+        targetRoll += normalizeAngleDelta(angle - previousTouchAngle);
+        previousTouchCenter = center;
+        previousTouchAngle = angle;
+        touchMoved = true;
         return;
       }
 
@@ -848,6 +894,28 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
     }
 
     function onTouchEnd(e) {
+      if (e.touches.length >= 2) {
+        beginTwoFingerGesture(e.touches);
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const remainingTouch = e.touches[0];
+        isDragging = true;
+        autoRotate = false;
+        touchMoved = true;
+        pinchStartDistance = 0;
+        previousMousePosition = {
+          x: remainingTouch.clientX,
+          y: remainingTouch.clientY,
+        };
+        touchStartPos = {
+          x: remainingTouch.clientX,
+          y: remainingTouch.clientY,
+        };
+        return;
+      }
+
       isDragging = false;
       pinchStartDistance = 0;
       clearTimeout(window._autoRotateTimer);
@@ -980,12 +1048,14 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
         targetRotation.y += 0.0004;
       }
 
-      if (isPaused) {
+      if (isPaused && !isDragging) {
         targetRotation.x = currentRotation.x;
         targetRotation.y = currentRotation.y;
+        targetRoll = currentRoll;
       } else {
         currentRotation.x += (targetRotation.x - currentRotation.x) * 0.05;
         currentRotation.y += (targetRotation.y - currentRotation.y) * 0.05;
+        currentRoll += (targetRoll - currentRoll) * 0.05;
       }
 
       currentZoom += (targetZoom - currentZoom) * 0.1;
@@ -993,6 +1063,7 @@ export const GlobeWebView = forwardRef<GlobeWebViewHandle, GlobeWebViewProps>(
 
       globe.rotation.x = currentRotation.x;
       globe.rotation.y = currentRotation.y;
+      globe.rotation.z = currentRoll;
 
       if (clouds && !isPaused) {
         clouds.rotation.y += 0.0002;
